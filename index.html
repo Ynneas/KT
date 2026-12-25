@@ -11,7 +11,8 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100dvh;
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      position: fixed; inset: 0;
       background: #0f172a; color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden; display: flex; flex-direction: column;
@@ -20,23 +21,19 @@
       background: #1e293b; border-bottom: 1px solid #334155;
       padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
       display: flex; align-items: center; justify-content: space-between;
-      gap: 6px; flex-shrink: 0; z-index: 20;
+      gap: 8px; flex-shrink: 0; z-index: 20;
     }
-    .title { font-weight: 800; font-size: 13px; color: #f97316; white-space: nowrap; letter-spacing: 0.5px; }
-    .map-pills { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
-    .pill {
-      background: #0f172a; border: 1px solid #475569; color: #cbd5e1;
-      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
+    .title { font-weight: 800; font-size: 13px; color: #f97316; white-space: nowrap; }
+    select {
+      background: #0f172a; color: #f8fafc; border: 1px solid #475569;
+      padding: 7px 9px; border-radius: 8px; font-size: 12px; font-weight: 700;
     }
-    .pill.active { background: #ea580c; border-color: #f97316; color: #fff; }
     #viewport {
-      flex: 1; position: relative; overflow: hidden; background: #090d16;
-      touch-action: none; width: 100%; min-height: 200px;
+      flex: 1 1 auto; position: relative; width: 100%; height: 100%;
+      background: #090d16; touch-action: none; overflow: hidden;
     }
     canvas {
-      position: absolute; top: 0; left: 0;
-      display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-      transform-origin: 0 0;
+      display: block; width: 100%; height: 100%;
     }
     .floating-tools {
       position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
@@ -45,7 +42,6 @@
       width: 40px; height: 40px; border-radius: 10px; background: rgba(30,41,59,0.92);
       border: 1px solid #475569; color: #f8fafc; font-size: 17px; font-weight: bold;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
     .f-btn.active { background: #0284c7; border-color: #38bdf8; }
     #rulerBadge {
@@ -58,20 +54,16 @@
       padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
       display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 20;
     }
-    .row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    .row { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
     .btn {
       background: #334155; border: 1px solid #475569; color: #f8fafc;
       padding: 8px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn.primary { background: #2563eb; border-color: #3b82f6; }
     .btn.orange { background: #ea580c; border-color: #f97316; }
     .btn.danger { background: #991b1b; border-color: #ef4444; }
     .btn.success { background: #15803d; border-color: #22c55e; }
-    select {
-      background: #0f172a; color: #f8fafc; border: 1px solid #475569;
-      padding: 7px 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
-    }
     #selectionPanel {
       display: none; background: #0f172a; border: 1px solid #38bdf8;
       border-radius: 8px; padding: 6px 8px; align-items: center; justify-content: space-between; gap: 5px;
@@ -83,12 +75,19 @@
 
 <header>
   <div class="title">KT ARMAGEDDON</div>
-  <div class="map-pills" id="mapPills"></div>
+  <select id="mapSelect" aria-label="Seleziona Mappa">
+    <option value="1">Mappa 1 (Lati Lunghi)</option>
+    <option value="2">Mappa 2 (Lati Lunghi)</option>
+    <option value="3">Mappa 3 (Lati Lunghi)</option>
+    <option value="4">Mappa 4 (Lati Corti)</option>
+    <option value="5">Mappa 5 (Lati Corti)</option>
+    <option value="6">Mappa 6 (Lati Corti)</option>
+  </select>
 </header>
 
 <div id="viewport">
   <canvas id="board"></canvas>
-  <div id="rulerBadge">Distanza: 0.0"</div>
+  <div id="rulerBadge">Distanza: 0.0 in</div>
   <div class="floating-tools">
     <button class="f-btn" id="zoomIn" title="Zoom +">+</button>
     <button class="f-btn" id="zoomOut" title="Zoom -">−</button>
@@ -129,28 +128,8 @@
 </div>
 
 <script>
-(function setupPWA() {
-  try {
-    const svgIcon = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><circle cx="256" cy="256" r="170" fill="none" stroke="#f97316" stroke-width="28"/><path d="M256 50v412M50 256h412" stroke="#38bdf8" stroke-width="20"/><circle cx="256" cy="256" r="56" fill="#ea580c"/></svg>`;
-    const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
-    const manifest = {
-      name: "Kill Team Armageddon Deploy Simulator",
-      short_name: "KT Armageddon",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#0f172a",
-      icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    const link = document.createElement('link');
-    link.rel = 'manifest';
-    link.href = URL.createObjectURL(blob);
-    document.head.appendChild(link);
-  } catch (e) {}
-})();
-
-const BOARD_W = 30, BOARD_H = 22, PX_PER_INCH = 36;
+const BOARD_W = 30;
+const BOARD_H = 22;
 const OBJ_RADIUS = (40 / 25.4) / 2;
 const CTRL_RADIUS = OBJ_RADIUS + 1.0;
 
@@ -241,207 +220,227 @@ const MAPS = {
 
 let state = { mapId: 1, showGrid: true, items: [] };
 try {
-  const saved = JSON.parse(localStorage.getItem('kt_armageddon_state'));
-  if (saved && MAPS[saved.mapId]) state = saved;
+  const raw = localStorage.getItem('kt_armageddon_v2');
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed && MAPS[parsed.mapId]) state = parsed;
+  }
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem('kt_armageddon_state', JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem('kt_armageddon_v2', JSON.stringify(state)); } catch (e) {}
 }
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const viewport = document.getElementById('viewport');
+const mapSelect = document.getElementById('mapSelect');
 
-canvas.width = BOARD_W * PX_PER_INCH;
-canvas.height = BOARD_H * PX_PER_INCH;
+mapSelect.value = String(state.mapId);
+mapSelect.addEventListener('change', () => {
+  state.mapId = parseInt(mapSelect.value, 10) || 1;
+  saveState();
+  draw();
+});
 
-let view = { scale: 0.35, x: 10, y: 10 };
+// Camera: ppi = pixel per pollice sullo schermo, offX/offY = offset in pixel
+let cam = { ppi: 12, offX: 20, offY: 20 };
 let selectedId = null;
 let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
 let rulerMode = false;
 let rulerPts = null;
 let counters = { blue: 1, orange: 1 };
-
-// Pinch-to-zoom state
 let activePointers = new Map();
 let lastPinchDist = 0;
 
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = viewport.clientWidth || window.innerWidth;
+  const h = viewport.clientHeight || (window.innerHeight - 110);
+  canvas.width = Math.max(1, Math.floor(w * dpr));
+  canvas.height = Math.max(1, Math.floor(h * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function fitBoard() {
-  const vw = viewport.clientWidth || window.innerWidth;
-  const vh = viewport.clientHeight || (window.innerHeight - 120);
-  if (vw <= 0 || vh <= 0) return;
-  view.scale = Math.max(0.15, Math.min((vw - 16) / canvas.width, (vh - 16) / canvas.height));
-  view.x = (vw - canvas.width * view.scale) / 2;
-  view.y = (vh - canvas.height * view.scale) / 2;
-  applyTransform();
-}
-
-function applyTransform() {
-  canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
-}
-
-const mapPills = document.getElementById('mapPills');
-for (let i = 1; i <= 6; i++) {
-  const b = document.createElement('button');
-  b.className = 'pill' + (state.mapId === i ? ' active' : '');
-  b.textContent = 'M' + i;
-  b.onclick = () => {
-    state.mapId = i;
-    document.querySelectorAll('.pill').forEach((p, idx) => p.classList.toggle('active', idx + 1 === i));
-    saveState(); draw();
-  };
-  mapPills.appendChild(b);
+  resizeCanvas();
+  const w = viewport.clientWidth || window.innerWidth;
+  const h = viewport.clientHeight || (window.innerHeight - 110);
+  cam.ppi = Math.max(5, Math.min((w - 24) / BOARD_W, (h - 24) / BOARD_H));
+  cam.offX = (w - BOARD_W * cam.ppi) / 2;
+  cam.offY = (h - BOARD_H * cam.ppi) / 2;
+  draw();
 }
 
 function screenToInches(clientX, clientY) {
   const rect = viewport.getBoundingClientRect();
-  const px = (clientX - rect.left - view.x) / view.scale;
-  const py = (clientY - rect.top - view.y) / view.scale;
-  return { x: px / PX_PER_INCH, y: py / PX_PER_INCH };
+  return {
+    x: (clientX - rect.left - cam.offX) / cam.ppi,
+    y: (clientY - rect.top - cam.offY) / cam.ppi
+  };
 }
 
 function draw() {
-  const map = MAPS[state.mapId];
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const w = viewport.clientWidth || window.innerWidth;
+  const h = viewport.clientHeight || (window.innerHeight - 110);
+  const map = MAPS[state.mapId] || MAPS[1];
+  const ppi = cam.ppi;
 
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(cam.offX, cam.offY);
+
+  // Sfondo plancia 30" x 22"
   ctx.fillStyle = '#27231f';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, BOARD_W * ppi, BOARD_H * ppi);
+
+  // Drop Zones
+  if (map.orient === 'H') {
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.26)';
+    ctx.fillRect(0, 0, BOARD_W * ppi, map.dz * ppi);
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+    ctx.fillRect(0, (BOARD_H - map.dz) * ppi, BOARD_W * ppi, map.dz * ppi);
+  } else {
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.26)';
+    ctx.fillRect(0, 0, map.dz * ppi, BOARD_H * ppi);
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+    ctx.fillRect((BOARD_W - map.dz) * ppi, 0, map.dz * ppi, BOARD_H * ppi);
+  }
+
+  // Griglia 1"
+  if (state.showGrid) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1;
+    for (let x = 1; x < BOARD_W; x++) {
+      ctx.beginPath(); ctx.moveTo(x * ppi, 0); ctx.lineTo(x * ppi, BOARD_H * ppi); ctx.stroke();
+    }
+    for (let y = 1; y < BOARD_H; y++) {
+      ctx.beginPath(); ctx.moveTo(0, y * ppi); ctx.lineTo(BOARD_W * ppi, y * ppi); ctx.stroke();
+    }
+  }
 
   // Bordo esterno plancia
   ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(0, 0, canvas.width, canvas.height);
-
-  if (map.orient === 'H') {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
-    ctx.fillRect(0, 0, BOARD_W * PX_PER_INCH, map.dz * PX_PER_INCH);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
-    ctx.fillRect(0, (BOARD_H - map.dz) * PX_PER_INCH, BOARD_W * PX_PER_INCH, map.dz * PX_PER_INCH);
-  } else {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
-    ctx.fillRect(0, 0, map.dz * PX_PER_INCH, BOARD_H * PX_PER_INCH);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
-    ctx.fillRect((BOARD_W - map.dz) * PX_PER_INCH, 0, map.dz * PX_PER_INCH, BOARD_H * PX_PER_INCH);
-  }
-
-  if (state.showGrid) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
-    ctx.lineWidth = 1;
-    for (let x = 1; x < BOARD_W; x++) {
-      ctx.beginPath(); ctx.moveTo(x * PX_PER_INCH, 0); ctx.lineTo(x * PX_PER_INCH, canvas.height); ctx.stroke();
-    }
-    for (let y = 1; y < BOARD_H; y++) {
-      ctx.beginPath(); ctx.moveTo(0, y * PX_PER_INCH); ctx.lineTo(canvas.width, y * PX_PER_INCH); ctx.stroke();
-    }
-  }
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
   ctx.lineWidth = 2;
-  ctx.setLineDash([8, 8]);
+  ctx.strokeRect(0, 0, BOARD_W * ppi, BOARD_H * ppi);
+
+  // Linee mediane
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([5, 5]);
   ctx.beginPath();
-  ctx.moveTo(15 * PX_PER_INCH, 0); ctx.lineTo(15 * PX_PER_INCH, canvas.height);
-  ctx.moveTo(0, 11 * PX_PER_INCH); ctx.lineTo(canvas.width, 11 * PX_PER_INCH);
+  ctx.moveTo(15 * ppi, 0); ctx.lineTo(15 * ppi, BOARD_H * ppi);
+  ctx.moveTo(0, 11 * ppi); ctx.lineTo(BOARD_W * ppi, 11 * ppi);
   ctx.stroke();
   ctx.setLineDash([]);
 
+  // Terreni
   map.terrain.forEach(t => {
     ctx.save();
-    ctx.translate(t.x * PX_PER_INCH, t.y * PX_PER_INCH);
+    ctx.translate(t.x * ppi, t.y * ppi);
     ctx.rotate((t.rot || 0) * Math.PI / 180);
-    const w = t.w * PX_PER_INCH, h = t.h * PX_PER_INCH;
+    const tw = t.w * ppi, th = t.h * ppi;
     if (t.type === 'bunker') {
-      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
-      ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     } else if (t.type === 'ruin') {
-      ctx.fillStyle = 'rgba(100,116,139,0.5)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
-      ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+      ctx.fillStyle = 'rgba(100,116,139,0.5)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+      ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     } else if (t.type === 'l_ruin') {
-      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
+      const arm = Math.max(6, 0.7 * ppi);
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(-w/2, -h/2); ctx.lineTo(w/2, -h/2); ctx.lineTo(w/2, -h/2 + 20);
-      ctx.lineTo(-w/2 + 20, -h/2 + 20); ctx.lineTo(-w/2 + 20, h/2); ctx.lineTo(-w/2, h/2);
+      ctx.moveTo(-tw/2, -th/2); ctx.lineTo(tw/2, -th/2); ctx.lineTo(tw/2, -th/2 + arm);
+      ctx.lineTo(-tw/2 + arm, -th/2 + arm); ctx.lineTo(-tw/2 + arm, th/2); ctx.lineTo(-tw/2, th/2);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
-      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
-      ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
+      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.5;
+      ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     }
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 16px sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = `bold ${Math.max(10, Math.round(ppi * 0.5))}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t.id, 0, 0);
     ctx.restore();
   });
 
+  // Segnalini Obiettivo (40mm + 1" esatto dal bordo)
   map.objectives.forEach((o, idx) => {
-    const cx = o.x * PX_PER_INCH, cy = o.y * PX_PER_INCH;
+    const cx = o.x * ppi, cy = o.y * ppi;
     ctx.beginPath();
-    ctx.arc(cx, cy, CTRL_RADIUS * PX_PER_INCH, 0, Math.PI * 2);
+    ctx.arc(cx, cy, CTRL_RADIUS * ppi, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(234, 179, 8, 0.16)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.lineWidth = 2;
-    ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
 
     ctx.beginPath();
-    ctx.arc(cx, cy, OBJ_RADIUS * PX_PER_INCH, 0, Math.PI * 2);
+    ctx.arc(cx, cy, OBJ_RADIUS * ppi, 0, Math.PI * 2);
     ctx.fillStyle = '#ca8a04'; ctx.fill();
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.stroke();
 
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(9, Math.round(ppi * 0.42))}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('O' + (idx + 1), cx, cy);
   });
 
+  // Basette e Barricate
   state.items.forEach(item => {
-    const cx = item.x * PX_PER_INCH, cy = item.y * PX_PER_INCH;
+    const cx = item.x * ppi, cy = item.y * ppi;
     const isSel = item.id === selectedId;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate((item.rot || 0) * Math.PI / 180);
 
     if (item.kind === 'barricade') {
-      const bw = 2.0 * PX_PER_INCH, bh = 0.35 * PX_PER_INCH;
+      const bw = 2.0 * ppi, bh = 0.35 * ppi;
       ctx.fillStyle = '#d97706'; ctx.strokeStyle = isSel ? '#38bdf8' : '#fef3c7';
-      ctx.lineWidth = isSel ? 4 : 2;
+      ctx.lineWidth = isSel ? 2.5 : 1.2;
       ctx.fillRect(-bw/2, -bh/2, bw, bh);
       ctx.strokeRect(-bw/2, -bh/2, bw, bh);
     } else {
-      const r = ((item.mm / 25.4) / 2) * PX_PER_INCH;
+      const r = ((item.mm / 25.4) / 2) * ppi;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fillStyle = item.team === 'blue' ? '#2563eb' : '#ea580c'; ctx.fill();
-      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 4 : 2; ctx.stroke();
+      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 2.5 : 1.2; ctx.stroke();
 
-      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + 7);
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + Math.max(4, r * 0.35));
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
 
       ctx.fillStyle = item.order === 'Engage' ? '#ef4444' : '#94a3b8';
-      ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.72, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.72, Math.max(3, r * 0.25), 0, Math.PI * 2); ctx.fill();
 
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${Math.max(8, Math.round(r * 0.75))}px sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(item.label, 0, 1);
     }
 
     if (isSel) {
-      const handleDist = 38;
+      const handleDist = Math.max(26, 1.3 * ppi);
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -handleDist);
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -handleDist, 10, 0, Math.PI * 2);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -handleDist, 8, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
     }
     ctx.restore();
   });
 
+  // Righello distanze
   if (rulerPts) {
-    const x1 = rulerPts.x1 * PX_PER_INCH, y1 = rulerPts.y1 * PX_PER_INCH;
-    const x2 = rulerPts.x2 * PX_PER_INCH, y2 = rulerPts.y2 * PX_PER_INCH;
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+    const x1 = rulerPts.x1 * ppi, y1 = rulerPts.y1 * ppi;
+    const x2 = rulerPts.x2 * ppi, y2 = rulerPts.y2 * ppi;
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     [[x1,y1], [x2,y2]].forEach(([px, py]) => {
-      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
     });
   }
+
+  ctx.restore();
 }
 
 function updateSelectionUI() {
@@ -487,4 +486,31 @@ viewport.addEventListener('pointerdown', e => {
     return;
   }
 
-  const sel = state.items.find(i => i.id === 
+  const sel = state.items.find(i => i.id === selectedId);
+  if (sel) {
+    const rad = (sel.rot || 0) * Math.PI / 180;
+    const distIn = Math.max(26 / cam.ppi, 1.3);
+    const hx = sel.x + Math.sin(rad) * distIn;
+    const hy = sel.y - Math.cos(rad) * distIn;
+    if (Math.hypot(pt.x - hx, pt.y - hy) <= 0.9) {
+      dragMode = 'rotate';
+      return;
+    }
+  }
+
+  for (let i = state.items.length - 1; i >= 0; i--) {
+    const it = state.items[i];
+    const hitR = it.kind === 'barricade' ? 1.2 : Math.max(0.85, (it.mm / 25.4) / 2 + 0.35);
+    if (Math.hypot(pt.x - it.x, pt.y - it.y) <= hitR) {
+      selectedId = it.id;
+      dragMode = 'item';
+      dragOffset = { x: pt.x - it.x, y: pt.y - it.y };
+      updateSelectionUI(); draw();
+      return;
+    }
+  }
+
+  selectedId = null;
+  updateSelectionUI(); draw();
+  dragMode = 'pan';
+  dragOffset = { x: e.clientX - cam.offX, y: e.clientY - c
