@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>KT Armageddon</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;width:100%;height:100%;background:#0f172a;color:#f8fafc;font-family:sans-serif;overflow:hidden;display:flex;flex-direction:column}
-header{background:#1e293b;border-bottom:1px solid #334155;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
-.title{font-weight:800;font-size:13px;color:#f97316}
-select,button{background:#334155;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
-select{background:#0f172a}
-#viewport{flex:1;position:relative;width:100%;background:#090d16;touch-action:none;display:flex;align-items:center;justify-content:center;padding:8px}
-svg#board{width:100%;height:100%;max-width:100%;max-height:100%;background:#27231f;border:2px solid #94a3b8;border-radius:4px;display:block}
-.tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:10}
-.tools button{width:38px;height:38px;padding:0;font-size:16px;background:rgba(30,41,59,0.92)}
-.tools button.active{background:#0284c7;border-color:#38bdf8}
-#rulerBadge{position:absolute;top:10px;left:10px;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;color:#38bdf8;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:none}
-.bottom{background:#1e293b;border-top:1px solid #334155;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
-.row{display:flex;align-items:center;gap:6px;overflow-x:auto}
-.primary{background:#2563eb;border-color:#3b82f6}
-.orange{background:#ea580c;border-color:#f97316}
-.danger{background:#991b1b;border-color:#ef4444}
-#selPanel{display:none;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;align-items:center;justify-content:space-between;gap:5px}
-.rng{flex:1;min-width:55px;accent-color:#f97316}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none }
+html, body { margin:0; padding:0; width:100%; height:100%; background:#0f172a; color:#f8fafc; font-family:sans-serif; overflow:hidden; display:flex; flex-direction:column }
+header { background:#1e293b; border-bottom:1px solid #334155; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0 }
+.title { font-weight:800; font-size:13px; color:#f97316 }
+select, button { background:#334155; color:#f8fafc; border:1px solid #475569; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600 }
+select { background:#0f172a }
+#viewport { flex:1; position:relative; width:100%; background:#090d16; touch-action:none; display:flex; align-items:center; justify-content:center; padding:8px }
+svg#board { width:100%; height:100%; max-width:100%; max-height:100%; background:#26221e; border:2px solid #94a3b8; border-radius:4px; display:block }
+.tools { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:6px; z-index:10 }
+.tools button { width:38px; height:38px; padding:0; font-size:14px; background:rgba(30,41,59,0.92) }
+.tools button.active { background:#0284c7; border-color:#38bdf8 }
+#rulerBadge { position:absolute; top:10px; left:10px; background:rgba(15,23,42,0.95); border:1px solid #38bdf8; color:#38bdf8; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:700; display:none }
+.bottom { background:#1e293b; border-top:1px solid #334155; padding:8px 10px 12px; display:flex; flex-direction:column; gap:8px; flex-shrink:0 }
+.row { display:flex; align-items:center; gap:6px; overflow-x:auto }
+.primary { background:#2563eb; border-color:#3b82f6 }
+.orange { background:#ea580c; border-color:#f97316 }
+.danger { background:#991b1b; border-color:#ef4444 }
+#selPanel { display:none; background:#0f172a; border:1px solid #38bdf8; border-radius:8px; padding:6px 8px; align-items:center; justify-content:space-between; gap:5px }
+.rng { flex:1; min-width:55px; accent-color:#f97316 }
 </style>
 </head>
 <body>
@@ -46,6 +46,7 @@ svg#board{width:100%;height:100%;max-width:100%;max-height:100%;background:#2723
     <button type="button" id="zoomOut">-</button>
     <button type="button" id="resetView">R</button>
     <button type="button" class="active" id="toggleGrid">#</button>
+    <button type="button" class="active" id="toggleLabels">A-M</button>
     <button type="button" id="toggleRuler">in</button>
   </div>
 </div>
@@ -73,14 +74,14 @@ var NS = svg.namespaceURI;
 var OBJ_R = (40 / 25.4) / 2;
 var CTRL_R = OBJ_R + 1.0;
 
-var M1 = 'H|3|10.5,14.5;15,9;24.5,11|A,b,24,5,5.2,3.6,180;A,b,22,18,5.2,3.6,0;B,r,15,12,4.8,5.8,0;C,c,22,11,4.4,2.8,0;D,d,9,12,2.6,4.8,0;E,w,10.5,6,3.6,3.2,0;F,w,5.5,9.5,3.2,2.8,0;G,w,7,17,3,2.4,0;H,w,17,5.5,3.2,2.8,0;I,s,28,14,2.8,0.7,0;J,s,14,17.5,3.2,0.7,0;K,s,28,9,2.8,0.6,0;L,s,3,5,2.8,0.6,0;M,s,4.5,13,1.8,0.5,0;M,s,28.5,18,1.8,0.5,0';
-var M2 = 'H|3|8,13.5;13.5,11;25,9.5|A,b,6,5,5.2,3.6,180;A,b,10,18,5.2,3.6,0;B,r,18,12,4.8,5.8,90;C,c,6,12,4.4,2.8,180;D,d,16,4.5,2.6,4.8,90;E,w,27,9.5,3.6,3.2,0;F,w,24.5,17,3.2,2.8,180;G,w,11.5,9,3,2.4,0;H,w,28,14,3.2,2.8,0;I,s,21.5,14.5,2.8,0.7,0;J,s,24,4.5,3.2,0.7,0;K,s,17.5,18,2.8,0.6,0;L,s,18.5,7,2.8,0.6,0;M,s,12,13.5,1.8,0.5,0;M,s,4.5,16,1.8,0.5,0';
-var M3 = 'H|3|9.5,14;14.5,8.5;21.5,11|A,b,24,5,5.2,3.6,180;A,b,24.5,17,5.2,3.6,0;B,r,8,10.5,4.8,5.8,35;C,c,25,11,4.4,2.8,0;D,d,16,18,2.6,4.8,-90;E,w,12,5.5,3.6,3.2,0;F,w,16,9.5,3.2,2.8,0;G,w,4.5,17,3,2.4,0;H,w,19,14,3.2,2.8,0;I,s,4.5,5,2.8,0.7,0;J,s,10.5,18,3.2,0.7,0;K,s,13,14,2.8,0.6,0;L,s,18,4.5,2.8,0.6,0;M,s,2.5,8.5,1.8,0.5,0;M,s,11.5,11.5,1.8,0.5,0';
-var M4 = 'V|4|11.5,4.5;18.5,9.5;15,14.5|A,b,11.5,7.5,5.2,3.6,90;A,b,18,13,5.2,3.6,-90;B,r,6.5,15,4.8,5.8,0;C,c,25,6,4.4,2.8,-90;D,d,5,5.5,2.6,4.8,180;E,w,23.5,11,3.6,3.2,0;F,w,14.5,17,3.2,2.8,0;G,w,10.5,13.5,3,2.4,0;H,w,19.5,4,3.2,2.8,0;I,s,25,16,2.8,0.7,90;J,s,14.5,11,3.2,0.7,90;K,s,17,7,2.8,0.6,90;L,s,20,18,2.8,0.6,90;M,s,12,2.5,1.8,0.5,90;M,s,15.5,2.5,1.8,0.5,90';
-var M5 = 'V|4|11,5.5;19,6;15,14.5|A,b,11,15,5.2,3.6,35;A,b,18.5,12,5.2,3.6,-90;B,r,21.5,6,4.8,5.8,180;C,c,5,12,4.4,2.8,-90;D,d,5,5,2.6,4.8,180;E,w,13.5,5.5,3.6,3.2,0;F,w,14.5,9.5,3.2,2.8,0;G,w,24,14,3,2.4,0;H,w,9.5,9,3.2,2.8,0;I,s,15,17,2.8,0.7,90;J,s,21,17,3.2,0.7,90;K,s,5.5,17.5,2.8,0.6,90;L,s,17,3.5,2.8,0.6,90;M,s,15,12.5,1.8,0.5,90;M,s,25,10.5,1.8,0.5,90';
-var M6 = 'V|4|15,5;10.5,15.5;19,16|A,b,6.5,14,5.2,3.6,90;A,b,23,14,5.2,3.6,-90;B,r,14.5,9,4.8,5.8,32;C,c,11,17,4.4,2.8,180;D,d,18.5,17,2.6,4.8,0;E,w,24,6.5,3.6,3.2,0;F,w,19.5,3.5,3.2,2.8,180;G,w,6.5,8.5,3,2.4,0;H,w,19.5,10,3.2,2.8,0;I,s,18,13.5,2.8,0.7,90;J,s,11,3.5,3.2,0.7,90;K,s,24,18.5,2.8,0.6,90;L,s,5.5,3.5,2.8,0.6,90;M,s,11,7.5,1.8,0.5,90;M,s,14,15.5,1.8,0.5,90';
+var M1 = 'H|3|10.5,14.2;15.2,8.8;24.8,11.0|A,b,24.2,4.8,180;A,b,22.2,18.2,0;B,r,15.2,11.8,0;C,c,22.2,10.8,0;D,d,8.8,12.2,0;E,e,10.5,5.8,0;F,f,5.2,9.2,0;G,g,6.8,17.2,0;H,h,16.8,5.5,0;I,i,28.2,14.2,0;J,j,13.8,17.8,0;K,k,28.0,8.8,0;L,l,3.0,4.8,0;M,m,4.2,13.2,0;M,m,28.5,18.2,0';
+var M2 = 'H|3|8.0,13.2;13.8,10.8;25.2,9.2|A,b,6.2,5.2,180;A,b,9.8,18.0,0;B,r,18.2,11.8,90;C,c,6.2,12.0,180;D,d,16.2,4.2,90;E,e,27.2,9.5,0;F,f,24.5,16.8,180;G,g,11.5,8.8,0;H,h,28.2,14.0,0;I,i,21.5,14.2,0;J,j,23.8,4.2,0;K,k,17.2,18.2,0;L,l,18.5,6.8,0;M,m,12.0,13.2,0;M,m,4.2,16.0,0';
+var M3 = 'H|3|9.5,13.8;14.5,8.2;21.5,11.2|A,b,24.2,5.2,180;A,b,24.5,17.2,0;B,r,7.8,10.5,35;C,c,25.2,11.2,0;D,d,16.2,17.8,-90;E,e,11.8,5.2,0;F,f,15.8,9.2,0;G,g,4.5,17.0,0;H,h,18.8,14.0,0;I,i,4.5,4.8,0;J,j,10.2,18.2,0;K,k,12.8,13.8,0;L,l,17.8,4.2,0;M,m,2.2,8.2,0;M,m,11.2,11.2,0';
+var M4 = 'V|4|11.5,4.5;18.5,9.5;14.8,14.5|A,b,11.5,7.5,90;A,b,18.2,12.8,-90;B,r,6.5,15.2,0;C,c,24.8,5.8,-90;D,d,4.8,5.5,180;E,e,23.5,10.8,0;F,f,14.2,17.2,0;G,g,10.5,13.5,0;H,h,19.5,4.0,0;I,i,25.2,16.2,90;J,j,14.2,10.8,90;K,k,17.2,6.8,90;L,l,19.8,17.8,90;M,m,12.0,2.2,90;M,m,15.2,2.2,90';
+var M5 = 'V|4|11.2,5.5;18.8,6.2;15.0,14.2|A,b,10.8,15.2,35;A,b,18.5,12.0,-90;B,r,21.5,5.8,180;C,c,5.2,12.2,-90;D,d,5.2,5.2,180;E,e,13.5,5.2,0;F,f,14.2,9.5,0;G,g,23.8,13.8,0;H,h,9.2,8.8,0;I,i,15.0,16.8,90;J,j,21.2,16.8,90;K,k,5.5,17.2,90;L,l,16.8,3.2,90;M,m,15.0,12.2,90;M,m,24.8,10.2,90';
+var M6 = 'V|4|14.8,5.2;10.2,15.5;18.8,15.8|A,b,6.5,14.2,90;A,b,23.2,13.8,-90;B,r,14.2,9.2,32;C,c,11.2,16.8,180;D,d,18.2,17.2,0;E,e,24.2,6.2,0;F,f,19.5,3.5,180;G,g,6.2,8.2,0;H,h,19.2,9.8,0;I,i,17.8,13.5,90;J,j,11.0,3.5,90;K,k,24.2,18.8,90;L,l,5.2,3.5,90;M,m,10.8,7.5,90;M,m,13.8,15.5,90';
 
-var mapId = 1, showGrid = true, items = new Array();
+var mapId = 1, showGrid = true, showLabels = true, items = new Array();
 var vbX = 0, vbY = 0, vbW = 30, vbH = 22;
 var selId = null, mode = null, startX = 0, startY = 0;
 var rMode = false, rPts = null, cntBlue = 1, cntOrange = 1;
@@ -126,19 +127,19 @@ function render() {
   var terList = sec.shift().split(';');
 
   svg.innerHTML = '';
-  addEl(svg, 'rect', 'x=0;y=0;width=30;height=22;fill=#27231f');
+  addEl(svg, 'rect', 'x=0;y=0;width=30;height=22;fill=#26221e');
 
   if (orient === 'H') {
-    addEl(svg, 'rect', 'x=0;y=0;width=30;height=' + dz + ';fill=rgba(59,130,246,0.28)');
-    addEl(svg, 'rect', 'x=0;y=' + (22 - dz) + ';width=30;height=' + dz + ';fill=rgba(249,115,22,0.28)');
+    addEl(svg, 'rect', 'x=0;y=0;width=30;height=' + dz + ';fill=rgba(59,130,246,0.26)');
+    addEl(svg, 'rect', 'x=0;y=' + (22 - dz) + ';width=30;height=' + dz + ';fill=rgba(249,115,22,0.26)');
   } else {
-    addEl(svg, 'rect', 'x=0;y=0;width=' + dz + ';height=22;fill=rgba(59,130,246,0.28)');
-    addEl(svg, 'rect', 'x=' + (30 - dz) + ';y=0;width=' + dz + ';height=22;fill=rgba(249,115,22,0.28)');
+    addEl(svg, 'rect', 'x=0;y=0;width=' + dz + ';height=22;fill=rgba(59,130,246,0.26)');
+    addEl(svg, 'rect', 'x=' + (30 - dz) + ';y=0;width=' + dz + ';height=22;fill=rgba(249,115,22,0.26)');
   }
 
   if (showGrid) {
-    for (var x = 1; x < 30; x++) addEl(svg, 'line', 'x1=' + x + ';y1=0;x2=' + x + ';y2=22;stroke=rgba(255,255,255,0.12);stroke-width=0.04');
-    for (var y = 1; y < 22; y++) addEl(svg, 'line', 'x1=0;y1=' + y + ';x2=30;y2=' + y + ';stroke=rgba(255,255,255,0.12);stroke-width=0.04');
+    for (var x = 1; x < 30; x++) addEl(svg, 'line', 'x1=' + x + ';y1=0;x2=' + x + ';y2=22;stroke=rgba(255,255,255,0.11);stroke-width=0.04');
+    for (var y = 1; y < 22; y++) addEl(svg, 'line', 'x1=0;y1=' + y + ';x2=30;y2=' + y + ';stroke=rgba(255,255,255,0.11);stroke-width=0.04');
   }
 
   addEl(svg, 'line', 'x1=15;y1=0;x2=15;y2=22;stroke=rgba(255,255,255,0.35);stroke-width=0.06;stroke-dasharray=0.3,0.3');
@@ -148,25 +149,58 @@ function render() {
     var d = row.split(',');
     var id = d.shift(), tp = d.shift();
     var tx = parseFloat(d.shift()), ty = parseFloat(d.shift());
-    var tw = parseFloat(d.shift()), th = parseFloat(d.shift());
     var tr = parseFloat(d.shift()) || 0;
     var g = addEl(svg, 'g', 'transform=translate(' + tx + ',' + ty + ') rotate(' + tr + ')');
 
     if (tp === 'b') {
-      addEl(g, 'polygon', 'points=-2.5,1.8 -2.5,-0.5 -1.3,-1.8 1.3,-1.8 2.5,-0.5 2.5,1.8 1.4,1.8 1.4,1.3 -1.4,1.3 -1.4,1.8;fill=#475569;stroke=#0f172a;stroke-width=0.42');
+      addEl(g, 'polygon', 'points=-2.6,1.9 -2.6,-0.5 -1.3,-1.9 1.3,-1.9 2.6,-0.5 2.6,1.9 1.4,1.9 1.4,1.3 -1.4,1.3 -1.4,1.9;fill=#374151;stroke=#090d16;stroke-width=0.42;stroke-linejoin=miter');
+      addEl(g, 'polygon', 'points=-2.1,1.3 -2.1,-0.3 -1.1,-1.4 1.1,-1.4 2.1,-0.3 2.1,1.3;fill=#4b5563;stroke=#9ca3af;stroke-width=0.06');
+      addEl(g, 'line', 'x1=-0.7;y1=-1.9;x2=0.7;y2=-1.9;stroke=#94a3b8;stroke-width=0.14');
+      addEl(g, 'line', 'x1=-2.2;y1=-1.0;x2=-1.6;y2=-1.6;stroke=#94a3b8;stroke-width=0.14');
+      addEl(g, 'line', 'x1=1.6;y1=-1.6;x2=2.2;y2=-1.0;stroke=#94a3b8;stroke-width=0.14');
     } else if (tp === 'r') {
-      addEl(g, 'polygon', 'points=-2.2,-2.8 0.2,-2.8 0.2,-1.2 1.2,-0.5 1.2,1.2 2.4,1.2 2.4,2.6 -2.2,2.6;fill=rgba(100,116,139,0.55);stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'path', 'd=M -2.2,-3.1 L -2.2,2.9 M -2.5,-2.7 L 0.4,-2.7 M -2.5,2.5 L 2.7,2.5 M 2.3,1.0 L 2.3,2.9;fill=none;stroke=#0f172a;stroke-width=0.48');
+      addEl(g, 'polygon', 'points=-2.4,-3.0 0.4,-3.0 0.5,-1.5 1.4,-0.7 1.5,1.0 2.6,1.1 2.7,2.8 0.6,2.9 -0.8,2.7 -2.4,2.8 -2.5,0.4;fill=rgba(87,83,78,0.72);stroke=#a8a29e;stroke-width=0.08');
+      addEl(g, 'polygon', 'points=-1.8,-2.3 -0.2,-2.3 0.1,-0.8 0.9,0.2 1.8,1.5 1.8,2.2 -1.8,2.2;fill=rgba(120,113,108,0.45)');
+      addEl(g, 'path', 'd=M -2.2,-3.1 L -2.2,2.9 M -2.5,-2.7 L 0.4,-2.7 M -2.5,2.5 L 2.7,2.5 M 2.3,1.0 L 2.3,2.9;fill=none;stroke=#090d16;stroke-width=0.48;stroke-linecap=square');
     } else if (tp === 'c') {
-      addEl(g, 'path', 'd=M -2.4,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.5;fill=none;stroke=#0f172a;stroke-width=0.45');
+      addEl(g, 'polygon', 'points=-2.6,-0.5 1.6,-0.6 1.6,-1.4 0.5,-1.4 0.5,1.7 1.6,1.7 1.6,0.5 -2.6,0.5;fill=rgba(87,83,78,0.68);stroke=#a8a29e;stroke-width=0.07');
+      addEl(g, 'path', 'd=M -2.4,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.5;fill=none;stroke=#090d16;stroke-width=0.45;stroke-linecap=square');
     } else if (tp === 'd') {
-      addEl(g, 'path', 'd=M 0,-2.5 L 0,2.2 M -1.2,1.2 L 1.4,1.2;fill=none;stroke=#0f172a;stroke-width=0.45');
-    } else if (tp === 's') {
-      addEl(g, 'rect', 'x=' + (-tw/2) + ';y=' + (-th/2) + ';width=' + tw + ';height=' + th + ';rx=0.12;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
+      addEl(g, 'polygon', 'points=-0.6,-2.6 0.6,-2.6 0.6,0.6 1.6,0.6 1.6,1.8 -1.4,1.8 -1.4,0.6 -0.6,0.6;fill=rgba(87,83,78,0.68);stroke=#a8a29e;stroke-width=0.07');
+      addEl(g, 'path', 'd=M 0,-2.5 L 0,2.2 M -1.2,1.2 L 1.4,1.2;fill=none;stroke=#090d16;stroke-width=0.45;stroke-linecap=square');
+    } else if (tp === 'e') {
+      addEl(g, 'polygon', 'points=-1.8,-1.4 -0.4,-1.8 1.2,-1.6 1.9,-0.5 1.7,1.3 0.3,1.7 -1.1,1.6 -1.9,0.7 -1.4,0.0 -1.9,-0.6;fill=#57534e;stroke=#d6d3d1;stroke-width=0.08');
+      addEl(g, 'polygon', 'points=-1.0,-0.8 0.5,-1.0 1.1,0.1 0.4,1.0 -0.9,0.8;fill=#78716c;stroke=#a8a29e;stroke-width=0.05');
+    } else if (tp === 'f') {
+      addEl(g, 'polygon', 'points=-1.7,-0.5 -0.6,-1.6 0.8,-1.5 1.7,-0.7 1.6,0.9 0.5,1.7 -0.4,0.9 -1.6,0.8 -1.8,0.1;fill=#57534e;stroke=#d6d3d1;stroke-width=0.08');
+      addEl(g, 'polygon', 'points=-0.8,-0.6 0.4,-0.8 0.9,0.3 0.1,0.7 -0.8,0.3;fill=#78716c;stroke=#a8a29e;stroke-width=0.05');
+    } else if (tp === 'g') {
+      addEl(g, 'polygon', 'points=-1.5,-0.7 -0.3,-1.4 0.9,-1.2 1.5,-0.3 1.2,1.0 -0.2,1.4 -1.3,0.9 -1.6,0.1;fill=#57534e;stroke=#d6d3d1;stroke-width=0.08');
+      addEl(g, 'circle', 'cx=0;cy=0;r=0.55;fill=#44403c;stroke=#a8a29e;stroke-width=0.05');
+    } else if (tp === 'h') {
+      addEl(g, 'polygon', 'points=-1.6,-0.4 -0.5,-1.5 1.1,-1.2 1.7,0.2 0.8,1.5 -0.7,1.4 -1.4,0.6;fill=#57534e;stroke=#d6d3d1;stroke-width=0.08');
+      addEl(g, 'polygon', 'points=-0.7,-0.5 0.5,-0.6 0.9,0.4 -0.3,0.7;fill=#78716c;stroke=#a8a29e;stroke-width=0.05');
+    } else if (tp === 'i') {
+      addEl(g, 'polygon', 'points=-1.5,-0.28 -0.4,-0.38 0.7,-0.30 1.5,-0.22 1.4,0.32 0.2,0.36 -0.9,0.28 -1.5,0.22;fill=#64748b;stroke=#e2e8f0;stroke-width=0.07');
+      addEl(g, 'line', 'x1=-1.2;y1=0;x2=1.2;y2=0;stroke=#1e293b;stroke-width=0.14');
+    } else if (tp === 'j') {
+      addEl(g, 'polygon', 'points=-1.7,-0.22 -0.3,-0.36 1.5,-0.32 1.7,0.28 0.4,0.36 -1.5,0.32;fill=#64748b;stroke=#e2e8f0;stroke-width=0.07');
+      addEl(g, 'line', 'x1=-1.3;y1=0;x2=1.3;y2=0;stroke=#1e293b;stroke-width=0.14');
+    } else if (tp === 'k') {
+      addEl(g, 'polygon', 'points=-1.45,-0.22 1.45,-0.22 1.4,0.24 -1.4,0.24;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
+      addEl(g, 'rect', 'x=-0.28;y=-0.46;width=0.56;height=0.92;rx=0.08;fill=#0f172a;stroke=#94a3b8;stroke-width=0.05');
+    } else if (tp === 'l') {
+      addEl(g, 'polygon', 'points=-1.45,-0.20 1.45,-0.20 1.4,0.22 -1.4,0.22;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
+      addEl(g, 'rect', 'x=-0.75;y=-0.46;width=0.52;height=0.92;rx=0.08;fill=#0f172a;stroke=#94a3b8;stroke-width=0.05');
     } else {
-      addEl(g, 'rect', 'x=' + (-tw/2) + ';y=' + (-th/2) + ';width=' + tw + ';height=' + th + ';rx=0.35;fill=#78350f;stroke=#d97706;stroke-width=0.08');
+      addEl(g, 'polygon', 'points=-0.9,-0.22 0.1,-0.30 0.9,-0.18 0.8,0.26 -0.2,0.30 -0.9,0.20;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
     }
-    addEl(g, 'text', 'x=0;y=0.25;fill=#f8fafc;font-size=0.65;font-weight=bold;text-anchor=middle;transform=rotate(' + (-tr) + ')', id);
+
+    if (showLabels) {
+      var lg = addEl(g, 'g', 'transform=rotate(' + (-tr) + ')');
+      addEl(lg, 'rect', 'x=-0.36;y=-0.36;width=0.72;height=0.72;rx=0.14;fill=rgba(15,23,42,0.82);stroke=rgba(255,255,255,0.28);stroke-width=0.04');
+      addEl(lg, 'text', 'x=0;y=0.21;fill=#f8fafc;font-size=0.52;font-weight=bold;text-anchor=middle', id);
+    }
   });
 
   var oIdx = 1;
@@ -282,6 +316,7 @@ document.getElementById('zoomOut').onclick = function() {
 };
 document.getElementById('resetView').onclick = function() { vbX = 0; vbY = 0; vbW = 30; vbH = 22; setVB(); };
 document.getElementById('toggleGrid').onclick = function(e) { showGrid = !showGrid; e.target.classList.toggle('active', showGrid); render(); };
+document.getElementById('toggleLabels').onclick = function(e) { showLabels = !showLabels; e.target.classList.toggle('active', showLabels); render(); };
 document.getElementById('toggleRuler').onclick = function(e) { rMode = !rMode; e.target.classList.toggle('active', rMode); if (!rMode) { rPts = null; updRuler(); render(); } };
 document.getElementById('addBase').onclick = function() {
   var team = document.getElementById('teamSel').value;
@@ -296,25 +331,4 @@ document.getElementById('addBase').onclick = function() {
 document.getElementById('addBar').onclick = function() {
   var id = Date.now() + Math.random();
   var bar = new Object();
-  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 0;
-  items.push(bar); selId = id; updSel(); render();
-};
-document.getElementById('rM15').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) - 15); };
-document.getElementById('rP15').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) + 15); };
-document.getElementById('rP45').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) + 45); };
-document.getElementById('rSlide').oninput = function(e) { setRot(parseFloat(e.target.value)); };
-document.getElementById('tOrder').onclick = function() {
-  var it = findItem(selId);
-  if (it && it.kind === 'base') { it.ord = it.ord === 'Conceal' ? 'Engage' : 'Conceal'; updSel(); render(); }
-};
-document.getElementById('delIt').onclick = function() {
-  var next = new Array();
-  items.forEach(function(it) { if (it.id !== selId) next.push(it); });
-  items = next; selId = null; updSel(); render();
-};
-document.getElementById('clearAll').onclick = function() { items = new Array(); selId = null; cntBlue = 1; cntOrange = 1; updSel(); render(); };
-
-render();
-</script>
-</body>
-</html>
+  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 
