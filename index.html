@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,14 +12,13 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      position: fixed; inset: 0;
       background: #0f172a; color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden; display: flex; flex-direction: column;
     }
     header {
       background: #1e293b; border-bottom: 1px solid #334155;
-      padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+      padding: 8px 10px;
       display: flex; align-items: center; justify-content: space-between;
       gap: 8px; flex-shrink: 0; z-index: 20;
     }
@@ -29,35 +28,46 @@
       padding: 7px 9px; border-radius: 8px; font-size: 12px; font-weight: 700;
     }
     #viewport {
-      flex: 1 1 auto; position: relative; width: 100%; height: 100%;
+      flex: 1 1 0%; position: relative; width: 100%;
       background: #090d16; touch-action: none; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      padding: 8px;
     }
     canvas {
-      display: block; width: 100%; height: 100%;
+      display: block;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 30 / 22;
+      background: #27231f;
+      border: 2px solid #94a3b8;
+      border-radius: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.75);
     }
     .floating-tools {
       position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
     }
     .f-btn {
-      width: 40px; height: 40px; border-radius: 10px; background: rgba(30,41,59,0.92);
-      border: 1px solid #475569; color: #f8fafc; font-size: 17px; font-weight: bold;
+      width: 38px; height: 38px; border-radius: 9px; background: rgba(30,41,59,0.92);
+      border: 1px solid #475569; color: #f8fafc; font-size: 16px; font-weight: bold;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .f-btn.active { background: #0284c7; border-color: #38bdf8; }
     #rulerBadge {
       position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.95);
-      border: 1px solid #38bdf8; color: #38bdf8; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid #38bdf8; color: #38bdf8; padding: 6px 10px; border-radius: 8px;
       font-size: 13px; font-weight: 700; display: none; z-index: 15;
     }
     .bottom-bar {
       background: #1e293b; border-top: 1px solid #334155;
-      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      padding: 8px 10px 12px;
       display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 20;
     }
     .row { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
     .btn {
       background: #334155; border: 1px solid #475569; color: #f8fafc;
-      padding: 8px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
       white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
     .btn.primary { background: #2563eb; border-color: #3b82f6; }
@@ -68,7 +78,7 @@
       display: none; background: #0f172a; border: 1px solid #38bdf8;
       border-radius: 8px; padding: 6px 8px; align-items: center; justify-content: space-between; gap: 5px;
     }
-    input[type="range"] { flex: 1; min-width: 60px; accent-color: #f97316; }
+    input[type="range"] { flex: 1; min-width: 55px; accent-color: #f97316; }
   </style>
 </head>
 <body>
@@ -86,7 +96,7 @@
 </header>
 
 <div id="viewport">
-  <canvas id="board"></canvas>
+  <canvas id="board" width="900" height="660"></canvas>
   <div id="rulerBadge">Distanza: 0.0 in</div>
   <div class="floating-tools">
     <button class="f-btn" id="zoomIn" title="Zoom +">+</button>
@@ -130,6 +140,7 @@
 <script>
 const BOARD_W = 30;
 const BOARD_H = 22;
+const BASE_PPI = 30; // 900x660 risoluzione fissa interna
 const OBJ_RADIUS = (40 / 25.4) / 2;
 const CTRL_RADIUS = OBJ_RADIUS + 1.0;
 
@@ -220,7 +231,7 @@ const MAPS = {
 
 let state = { mapId: 1, showGrid: true, items: [] };
 try {
-  const raw = localStorage.getItem('kt_armageddon_v2');
+  const raw = localStorage.getItem('kt_armageddon_v3');
   if (raw) {
     const parsed = JSON.parse(raw);
     if (parsed && MAPS[parsed.mapId]) state = parsed;
@@ -228,12 +239,11 @@ try {
 } catch (e) {}
 
 function saveState() {
-  try { localStorage.setItem('kt_armageddon_v2', JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem('kt_armageddon_v3', JSON.stringify(state)); } catch (e) {}
 }
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
-const viewport = document.getElementById('viewport');
 const mapSelect = document.getElementById('mapSelect');
 
 mapSelect.value = String(state.mapId);
@@ -243,8 +253,8 @@ mapSelect.addEventListener('change', () => {
   draw();
 });
 
-// Camera: ppi = pixel per pollice sullo schermo, offX/offY = offset in pixel
-let cam = { ppi: 12, offX: 20, offY: 20 };
+// Zoom e Pan nello spazio interno 900x660
+let view = { zoom: 1, panX: 0, panY: 0 };
 let selectedId = null;
 let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
@@ -254,42 +264,30 @@ let counters = { blue: 1, orange: 1 };
 let activePointers = new Map();
 let lastPinchDist = 0;
 
-function resizeCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = viewport.clientWidth || window.innerWidth;
-  const h = viewport.clientHeight || (window.innerHeight - 110);
-  canvas.width = Math.max(1, Math.floor(w * dpr));
-  canvas.height = Math.max(1, Math.floor(h * dpr));
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-
-function fitBoard() {
-  resizeCanvas();
-  const w = viewport.clientWidth || window.innerWidth;
-  const h = viewport.clientHeight || (window.innerHeight - 110);
-  cam.ppi = Math.max(5, Math.min((w - 24) / BOARD_W, (h - 24) / BOARD_H));
-  cam.offX = (w - BOARD_W * cam.ppi) / 2;
-  cam.offY = (h - BOARD_H * cam.ppi) / 2;
+function resetCamera() {
+  view = { zoom: 1, panX: 0, panY: 0 };
   draw();
 }
 
-function screenToInches(clientX, clientY) {
-  const rect = viewport.getBoundingClientRect();
-  return {
-    x: (clientX - rect.left - cam.offX) / cam.ppi,
-    y: (clientY - rect.top - cam.offY) / cam.ppi
-  };
+function clientToInches(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const canvasX = (clientX - rect.left) * (canvas.width / rect.width);
+  const canvasY = (clientY - rect.top) * (canvas.height / rect.height);
+  const worldX = (canvasX - view.panX) / view.zoom;
+  const worldY = (canvasY - view.panY) / view.zoom;
+  return { x: worldX / BASE_PPI, y: worldY / BASE_PPI };
 }
 
 function draw() {
-  const w = viewport.clientWidth || window.innerWidth;
-  const h = viewport.clientHeight || (window.innerHeight - 110);
   const map = MAPS[state.mapId] || MAPS[1];
-  const ppi = cam.ppi;
+  const ppi = BASE_PPI;
 
-  ctx.clearRect(0, 0, w, h);
-  ctx.save();
-  ctx.translate(cam.offX, cam.offY);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#090d16';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.translate(view.panX, view.panY);
+  ctx.scale(view.zoom, view.zoom);
 
   // Sfondo plancia 30" x 22"
   ctx.fillStyle = '#27231f';
@@ -297,14 +295,14 @@ function draw() {
 
   // Drop Zones
   if (map.orient === 'H') {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.26)';
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.28)';
     ctx.fillRect(0, 0, BOARD_W * ppi, map.dz * ppi);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
     ctx.fillRect(0, (BOARD_H - map.dz) * ppi, BOARD_W * ppi, map.dz * ppi);
   } else {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.26)';
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.28)';
     ctx.fillRect(0, 0, map.dz * ppi, BOARD_H * ppi);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.26)';
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.28)';
     ctx.fillRect((BOARD_W - map.dz) * ppi, 0, map.dz * ppi, BOARD_H * ppi);
   }
 
@@ -320,15 +318,10 @@ function draw() {
     }
   }
 
-  // Bordo esterno plancia
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(0, 0, BOARD_W * ppi, BOARD_H * ppi);
-
   // Linee mediane
   ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.lineWidth = 1.2;
-  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 6]);
   ctx.beginPath();
   ctx.moveTo(15 * ppi, 0); ctx.lineTo(15 * ppi, BOARD_H * ppi);
   ctx.moveTo(0, 11 * ppi); ctx.lineTo(BOARD_W * ppi, 11 * ppi);
@@ -342,24 +335,24 @@ function draw() {
     ctx.rotate((t.rot || 0) * Math.PI / 180);
     const tw = t.w * ppi, th = t.h * ppi;
     if (t.type === 'bunker') {
-      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
       ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     } else if (t.type === 'ruin') {
-      ctx.fillStyle = 'rgba(100,116,139,0.5)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(100,116,139,0.52)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
       ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     } else if (t.type === 'l_ruin') {
-      const arm = Math.max(6, 0.7 * ppi);
-      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5;
+      const arm = 0.7 * ppi;
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-tw/2, -th/2); ctx.lineTo(tw/2, -th/2); ctx.lineTo(tw/2, -th/2 + arm);
       ctx.lineTo(-tw/2 + arm, -th/2 + arm); ctx.lineTo(-tw/2 + arm, th/2); ctx.lineTo(-tw/2, th/2);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
-      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
       ctx.fillRect(-tw/2, -th/2, tw, th); ctx.strokeRect(-tw/2, -th/2, tw, th);
     }
     ctx.fillStyle = '#f8fafc';
-    ctx.font = `bold ${Math.max(10, Math.round(ppi * 0.5))}px sans-serif`;
+    ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t.id, 0, 0);
     ctx.restore();
@@ -371,16 +364,16 @@ function draw() {
     ctx.beginPath();
     ctx.arc(cx, cy, CTRL_RADIUS * ppi, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(234, 179, 8, 0.16)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
 
     ctx.beginPath();
     ctx.arc(cx, cy, OBJ_RADIUS * ppi, 0, Math.PI * 2);
     ctx.fillStyle = '#ca8a04'; ctx.fill();
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
 
     ctx.fillStyle = '#fff';
-    ctx.font = `bold ${Math.max(9, Math.round(ppi * 0.42))}px sans-serif`;
+    ctx.font = 'bold 13px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('O' + (idx + 1), cx, cy);
   });
@@ -396,32 +389,32 @@ function draw() {
     if (item.kind === 'barricade') {
       const bw = 2.0 * ppi, bh = 0.35 * ppi;
       ctx.fillStyle = '#d97706'; ctx.strokeStyle = isSel ? '#38bdf8' : '#fef3c7';
-      ctx.lineWidth = isSel ? 2.5 : 1.2;
+      ctx.lineWidth = isSel ? 3 : 1.5;
       ctx.fillRect(-bw/2, -bh/2, bw, bh);
       ctx.strokeRect(-bw/2, -bh/2, bw, bh);
     } else {
       const r = ((item.mm / 25.4) / 2) * ppi;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fillStyle = item.team === 'blue' ? '#2563eb' : '#ea580c'; ctx.fill();
-      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 2.5 : 1.2; ctx.stroke();
+      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 3 : 1.5; ctx.stroke();
 
-      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + Math.max(4, r * 0.35));
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + 6);
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.stroke();
 
       ctx.fillStyle = item.order === 'Engage' ? '#ef4444' : '#94a3b8';
-      ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.72, Math.max(3, r * 0.25), 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.72, 4.5, 0, Math.PI * 2); ctx.fill();
 
       ctx.fillStyle = '#fff';
-      ctx.font = `bold ${Math.max(8, Math.round(r * 0.75))}px sans-serif`;
+      ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(item.label, 0, 1);
     }
 
     if (isSel) {
-      const handleDist = Math.max(26, 1.3 * ppi);
+      const handleDist = 36;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -handleDist);
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -handleDist, 8, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(0, -handleDist, 9, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
       ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
     }
@@ -432,15 +425,13 @@ function draw() {
   if (rulerPts) {
     const x1 = rulerPts.x1 * ppi, y1 = rulerPts.y1 * ppi;
     const x2 = rulerPts.x2 * ppi, y2 = rulerPts.y2 * ppi;
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     [[x1,y1], [x2,y2]].forEach(([px, py]) => {
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
     });
   }
-
-  ctx.restore();
 }
 
 function updateSelectionUI() {
@@ -467,7 +458,7 @@ function setRotation(deg) {
   updateSelectionUI(); saveState(); draw();
 }
 
-viewport.addEventListener('pointerdown', e => {
+canvas.addEventListener('pointerdown', e => {
   activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
   if (activePointers.size === 2) {
@@ -477,7 +468,7 @@ viewport.addEventListener('pointerdown', e => {
     return;
   }
 
-  const pt = screenToInches(e.clientX, e.clientY);
+  const pt = screenPt(e);
 
   if (rulerMode) {
     dragMode = 'ruler';
@@ -489,7 +480,7 @@ viewport.addEventListener('pointerdown', e => {
   const sel = state.items.find(i => i.id === selectedId);
   if (sel) {
     const rad = (sel.rot || 0) * Math.PI / 180;
-    const distIn = Math.max(26 / cam.ppi, 1.3);
+    const distIn = 36 / BASE_PPI;
     const hx = sel.x + Math.sin(rad) * distIn;
     const hy = sel.y - Math.cos(rad) * distIn;
     if (Math.hypot(pt.x - hx, pt.y - hy) <= 0.9) {
@@ -513,4 +504,29 @@ viewport.addEventListener('pointerdown', e => {
   selectedId = null;
   updateSelectionUI(); draw();
   dragMode = 'pan';
-  dragOffset = { x: e.clientX - cam.offX, y: e.clientY - c
+  dragOffset = { x: e.clientX, y: e.clientY };
+});
+
+function screenPt(e) {
+  return clientToInches(e.clientX, e.clientY);
+}
+
+canvas.addEventListener('pointermove', e => {
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  if (dragMode === 'pinch' && activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (lastPinchDist > 0) {
+      const factor = dist / lastPinchDist;
+      view.zoom = Math.max(1, Math.min(4, view.zoom * factor));
+      draw();
+    }
+    lastPinchDist = dist;
+    return;
+  }
+
+  if (!dragMode) return;
+  const pt = scree
