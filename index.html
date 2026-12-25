@@ -5,25 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>KT Armageddon</title>
 <style>
-* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none }
-html, body { margin:0; padding:0; width:100%; height:100%; background:#0f172a; color:#f8fafc; font-family:sans-serif; overflow:hidden; display:flex; flex-direction:column }
-header { background:#1e293b; border-bottom:1px solid #334155; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-shrink:0 }
-.title { font-weight:800; font-size:13px; color:#f97316 }
-select, button { background:#334155; color:#f8fafc; border:1px solid #475569; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600 }
-select { background:#0f172a }
-#viewport { flex:1; position:relative; width:100%; background:#090d16; touch-action:none; display:flex; align-items:center; justify-content:center; padding:8px }
-svg#board { width:100%; height:100%; max-width:100%; max-height:100%; background:#26221e; border:2px solid #94a3b8; border-radius:4px; display:block }
-.tools { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:6px; z-index:10 }
-.tools button { width:38px; height:38px; padding:0; font-size:14px; background:rgba(30,41,59,0.92) }
-.tools button.active { background:#0284c7; border-color:#38bdf8 }
-#rulerBadge { position:absolute; top:10px; left:10px; background:rgba(15,23,42,0.95); border:1px solid #38bdf8; color:#38bdf8; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:700; display:none }
-.bottom { background:#1e293b; border-top:1px solid #334155; padding:8px 10px 12px; display:flex; flex-direction:column; gap:8px; flex-shrink:0 }
-.row { display:flex; align-items:center; gap:6px; overflow-x:auto }
-.primary { background:#2563eb; border-color:#3b82f6 }
-.orange { background:#ea580c; border-color:#f97316 }
-.danger { background:#991b1b; border-color:#ef4444 }
-#selPanel { display:none; background:#0f172a; border:1px solid #38bdf8; border-radius:8px; padding:6px 8px; align-items:center; justify-content:space-between; gap:5px }
-.rng { flex:1; min-width:55px; accent-color:#f97316 }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;width:100%;height:100dvh;background:#0f172a;color:#f8fafc;font-family:sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{background:#1e293b;border-bottom:1px solid #334155;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
+.title{font-weight:800;font-size:13px;color:#f97316}
+select,button{background:#334155;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
+select{background:#0f172a}
+#viewport{flex:1;position:relative;width:100%;min-height:0;background:#090d16;touch-action:none;display:flex;align-items:center;justify-content:center;padding:8px}
+#board{width:100%;height:auto;max-height:100%;aspect-ratio:30/22;background:#26221e;border:2px solid #94a3b8;border-radius:4px;display:block}
+.tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:10}
+.tools button{width:36px;height:36px;padding:0;font-size:14px;background:rgba(30,41,59,0.92)}
+.tools button.active{background:#0284c7;border-color:#38bdf8}
+#rulerBadge{position:absolute;top:10px;left:10px;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;color:#38bdf8;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:none}
+.bottom{background:#1e293b;border-top:1px solid #334155;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.row{display:flex;align-items:center;gap:6px;overflow-x:auto}
+.primary{background:#2563eb;border-color:#3b82f6}
+.orange{background:#ea580c;border-color:#f97316}
+.danger{background:#991b1b;border-color:#ef4444}
+#selPanel{display:none;background:#0f172a;border:1px solid #38bdf8;border-radius:8px;padding:6px 8px;align-items:center;justify-content:space-between;gap:5px}
+.rng{flex:1;min-width:55px;accent-color:#f97316}
 </style>
 </head>
 <body>
@@ -331,4 +331,7 @@ document.getElementById('addBase').onclick = function() {
 document.getElementById('addBar').onclick = function() {
   var id = Date.now() + Math.random();
   var bar = new Object();
-  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 
+  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 0;
+  items.push(bar); selId = id; updSel(); render();
+};
+document.getElementById('rM15').onclick = function() { var it = findI
