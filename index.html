@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,51 +11,57 @@
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
+      margin: 0; padding: 0; width: 100%; height: 100dvh;
       background: #0f172a; color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow: hidden; display: flex; flex-direction: column;
     }
     header {
       background: #1e293b; border-bottom: 1px solid #334155;
-      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;
-      gap: 6px; flex-shrink: 0; z-index: 10;
+      padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; flex-shrink: 0; z-index: 20;
     }
-    .title { font-weight: 700; font-size: 14px; color: #f97316; white-space: nowrap; }
-    .map-pills { display: flex; gap: 4px; overflow-x: auto; }
+    .title { font-weight: 800; font-size: 13px; color: #f97316; white-space: nowrap; letter-spacing: 0.5px; }
+    .map-pills { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px; }
     .pill {
       background: #0f172a; border: 1px solid #475569; color: #cbd5e1;
-      padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+      padding: 6px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .pill.active { background: #ea580c; border-color: #f97316; color: #fff; }
     #viewport {
       flex: 1; position: relative; overflow: hidden; background: #090d16;
-      touch-action: none; display: flex; align-items: center; justify-content: center;
+      touch-action: none; width: 100%; min-height: 200px;
     }
-    canvas { display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.7); }
+    canvas {
+      position: absolute; top: 0; left: 0;
+      display: block; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+      transform-origin: 0 0;
+    }
     .floating-tools {
-      position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 5;
+      position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 15;
     }
     .f-btn {
-      width: 38px; height: 38px; border-radius: 8px; background: rgba(30,41,59,0.92);
-      border: 1px solid #475569; color: #f8fafc; font-size: 16px; font-weight: bold;
+      width: 40px; height: 40px; border-radius: 10px; background: rgba(30,41,59,0.92);
+      border: 1px solid #475569; color: #f8fafc; font-size: 17px; font-weight: bold;
       display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
     }
     .f-btn.active { background: #0284c7; border-color: #38bdf8; }
     #rulerBadge {
-      position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.92);
-      border: 1px solid #38bdf8; color: #38bdf8; padding: 6px 10px; border-radius: 8px;
-      font-size: 13px; font-weight: 700; display: none; z-index: 5;
+      position: absolute; top: 10px; left: 10px; background: rgba(15,23,42,0.95);
+      border: 1px solid #38bdf8; color: #38bdf8; padding: 7px 12px; border-radius: 8px;
+      font-size: 13px; font-weight: 700; display: none; z-index: 15;
     }
     .bottom-bar {
       background: #1e293b; border-top: 1px solid #334155;
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 10;
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 20;
     }
-    .row { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
     .btn {
       background: #334155; border: 1px solid #475569; color: #f8fafc;
-      padding: 7px 10px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      padding: 8px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
       white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
     }
     .btn.primary { background: #2563eb; border-color: #3b82f6; }
@@ -64,13 +70,13 @@
     .btn.success { background: #15803d; border-color: #22c55e; }
     select {
       background: #0f172a; color: #f8fafc; border: 1px solid #475569;
-      padding: 6px 8px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      padding: 7px 8px; border-radius: 8px; font-size: 12px; font-weight: 600;
     }
     #selectionPanel {
-      display: none; background: #0f172a; border: 1px solid #475569;
-      border-radius: 8px; padding: 6px 8px; align-items: center; justify-content: space-between; gap: 6px;
+      display: none; background: #0f172a; border: 1px solid #38bdf8;
+      border-radius: 8px; padding: 6px 8px; align-items: center; justify-content: space-between; gap: 5px;
     }
-    input[type="range"] { flex: 1; min-width: 70px; accent-color: #f97316; }
+    input[type="range"] { flex: 1; min-width: 60px; accent-color: #f97316; }
   </style>
 </head>
 <body>
@@ -98,7 +104,7 @@
     <button class="btn" id="rotPlus15">+15°</button>
     <button class="btn" id="rotPlus45">+45°</button>
     <input type="range" id="rotSlider" min="0" max="360" value="0" />
-    <span id="rotLabel" style="font-size:11px;min-width:30px;text-align:right;">0°</span>
+    <span id="rotLabel" style="font-size:11px;min-width:28px;text-align:right;">0°</span>
     <button class="btn" id="toggleOrder" style="display:none;">Conceal</button>
     <button class="btn danger" id="deleteItem">✕</button>
   </div>
@@ -117,35 +123,36 @@
     </select>
     <button class="btn primary" id="addBase">+ Basetta</button>
     <button class="btn orange" id="addBarricade">+ Barricata</button>
-    <button class="btn success" id="exportPng">Salva PNG</button>
+    <button class="btn success" id="exportPng">PNG</button>
     <button class="btn danger" id="clearItems">Svuota</button>
   </div>
 </div>
 
 <script>
-// Genera manifest.json e icona SVG dinamicamente per installazione PWA
 (function setupPWA() {
-  const svgIcon = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><circle cx="256" cy="256" r="170" fill="none" stroke="#f97316" stroke-width="28"/><path d="M256 50v412M50 256h412" stroke="#38bdf8" stroke-width="20"/><circle cx="256" cy="256" r="56" fill="#ea580c"/></svg>`;
-  const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
-  const manifest = {
-    name: "Kill Team Armageddon Deploy Simulator",
-    short_name: "KT Armageddon",
-    start_url: ".",
-    display: "standalone",
-    background_color: "#0f172a",
-    theme_color: "#0f172a",
-    icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
-  };
-  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-  const link = document.createElement('link');
-  link.rel = 'manifest';
-  link.href = URL.createObjectURL(blob);
-  document.head.appendChild(link);
+  try {
+    const svgIcon = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0f172a"/><circle cx="256" cy="256" r="170" fill="none" stroke="#f97316" stroke-width="28"/><path d="M256 50v412M50 256h412" stroke="#38bdf8" stroke-width="20"/><circle cx="256" cy="256" r="56" fill="#ea580c"/></svg>`;
+    const iconUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+    const manifest = {
+      name: "Kill Team Armageddon Deploy Simulator",
+      short_name: "KT Armageddon",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0f172a",
+      icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  } catch (e) {}
 })();
 
 const BOARD_W = 30, BOARD_H = 22, PX_PER_INCH = 36;
-const OBJ_RADIUS = (40 / 25.4) / 2; // 40mm in pollici (~0.787")
-const CTRL_RADIUS = OBJ_RADIUS + 1.0; // Esattamente +1" dal bordo
+const OBJ_RADIUS = (40 / 25.4) / 2;
+const CTRL_RADIUS = OBJ_RADIUS + 1.0;
 
 const MAPS = {
   1: {
@@ -232,14 +239,14 @@ const MAPS = {
   }
 };
 
-let state = JSON.parse(localStorage.getItem('kt_armageddon_state') || 'null') || {
-  mapId: 1,
-  showGrid: true,
-  items: []
-};
+let state = { mapId: 1, showGrid: true, items: [] };
+try {
+  const saved = JSON.parse(localStorage.getItem('kt_armageddon_state'));
+  if (saved && MAPS[saved.mapId]) state = saved;
+} catch (e) {}
 
 function saveState() {
-  localStorage.setItem('kt_armageddon_state', JSON.stringify(state));
+  try { localStorage.setItem('kt_armageddon_state', JSON.stringify(state)); } catch (e) {}
 }
 
 const canvas = document.getElementById('board');
@@ -249,29 +256,32 @@ const viewport = document.getElementById('viewport');
 canvas.width = BOARD_W * PX_PER_INCH;
 canvas.height = BOARD_H * PX_PER_INCH;
 
-let view = { scale: 1, x: 0, y: 0 };
+let view = { scale: 0.35, x: 10, y: 10 };
 let selectedId = null;
-let dragMode = null; // 'item' | 'rotate' | 'pan' | 'ruler'
+let dragMode = null;
 let dragOffset = { x: 0, y: 0 };
 let rulerMode = false;
 let rulerPts = null;
 let counters = { blue: 1, orange: 1 };
 
+// Pinch-to-zoom state
+let activePointers = new Map();
+let lastPinchDist = 0;
+
 function fitBoard() {
-  const vw = viewport.clientWidth - 16;
-  const vh = viewport.clientHeight - 16;
-  view.scale = Math.min(vw / canvas.width, vh / canvas.height);
-  view.x = (viewport.clientWidth - canvas.width * view.scale) / 2;
-  view.y = (viewport.clientHeight - canvas.height * view.scale) / 2;
+  const vw = viewport.clientWidth || window.innerWidth;
+  const vh = viewport.clientHeight || (window.innerHeight - 120);
+  if (vw <= 0 || vh <= 0) return;
+  view.scale = Math.max(0.15, Math.min((vw - 16) / canvas.width, (vh - 16) / canvas.height));
+  view.x = (vw - canvas.width * view.scale) / 2;
+  view.y = (vh - canvas.height * view.scale) / 2;
   applyTransform();
 }
 
 function applyTransform() {
-  canvas.style.transformOrigin = '0 0';
   canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
 }
 
-// Inizializza pulsanti mappe 1-6
 const mapPills = document.getElementById('mapPills');
 for (let i = 1; i <= 6; i++) {
   const b = document.createElement('button');
@@ -296,26 +306,28 @@ function draw() {
   const map = MAPS[state.mapId];
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Sfondo terreno
   ctx.fillStyle = '#27231f';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Drop Zones
+  // Bordo esterno plancia
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(0, 0, canvas.width, canvas.height);
+
   if (map.orient === 'H') {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
     ctx.fillRect(0, 0, BOARD_W * PX_PER_INCH, map.dz * PX_PER_INCH);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
     ctx.fillRect(0, (BOARD_H - map.dz) * PX_PER_INCH, BOARD_W * PX_PER_INCH, map.dz * PX_PER_INCH);
   } else {
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.22)';
+    ctx.fillStyle = 'rgba(59, 130, 246, 0.25)';
     ctx.fillRect(0, 0, map.dz * PX_PER_INCH, BOARD_H * PX_PER_INCH);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.22)';
+    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
     ctx.fillRect((BOARD_W - map.dz) * PX_PER_INCH, 0, map.dz * PX_PER_INCH, BOARD_H * PX_PER_INCH);
   }
 
-  // Griglia 1"
   if (state.showGrid) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
     ctx.lineWidth = 1;
     for (let x = 1; x < BOARD_W; x++) {
       ctx.beginPath(); ctx.moveTo(x * PX_PER_INCH, 0); ctx.lineTo(x * PX_PER_INCH, canvas.height); ctx.stroke();
@@ -325,63 +337,60 @@ function draw() {
     }
   }
 
-  // Linee mediane
-  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
   ctx.beginPath();
   ctx.moveTo(15 * PX_PER_INCH, 0); ctx.lineTo(15 * PX_PER_INCH, canvas.height);
   ctx.moveTo(0, 11 * PX_PER_INCH); ctx.lineTo(canvas.width, 11 * PX_PER_INCH);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Elementi Scenici
   map.terrain.forEach(t => {
     ctx.save();
     ctx.translate(t.x * PX_PER_INCH, t.y * PX_PER_INCH);
     ctx.rotate((t.rot || 0) * Math.PI / 180);
     const w = t.w * PX_PER_INCH, h = t.h * PX_PER_INCH;
     if (t.type === 'bunker') {
-      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.fillStyle = '#475569'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
       ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
     } else if (t.type === 'ruin') {
-      ctx.fillStyle = 'rgba(100,116,139,0.45)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(100,116,139,0.5)'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
       ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
     } else if (t.type === 'l_ruin') {
-      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+      ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-w/2, -h/2); ctx.lineTo(w/2, -h/2); ctx.lineTo(w/2, -h/2 + 18);
-      ctx.lineTo(-w/2 + 18, -h/2 + 18); ctx.lineTo(-w/2 + 18, h/2); ctx.lineTo(-w/2, h/2);
+      ctx.moveTo(-w/2, -h/2); ctx.lineTo(w/2, -h/2); ctx.lineTo(w/2, -h/2 + 20);
+      ctx.lineTo(-w/2 + 20, -h/2 + 20); ctx.lineTo(-w/2 + 20, h/2); ctx.lineTo(-w/2, h/2);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
-      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3;
       ctx.fillRect(-w/2, -h/2, w, h); ctx.strokeRect(-w/2, -h/2, w, h);
     }
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(t.id, 0, 0);
     ctx.restore();
   });
 
-  // Segnalini Obiettivo (40mm + 1" esatto di controllo dal bordo)
   map.objectives.forEach((o, idx) => {
     const cx = o.x * PX_PER_INCH, cy = o.y * PX_PER_INCH;
     ctx.beginPath();
     ctx.arc(cx, cy, CTRL_RADIUS * PX_PER_INCH, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(234, 179, 8, 0.14)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(234, 179, 8, 0.75)'; ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(234, 179, 8, 0.16)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(234, 179, 8, 0.85)'; ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
 
     ctx.beginPath();
     ctx.arc(cx, cy, OBJ_RADIUS * PX_PER_INCH, 0, Math.PI * 2);
     ctx.fillStyle = '#ca8a04'; ctx.fill();
-    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
 
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('O' + (idx + 1), cx, cy);
   });
 
-  // Oggetti piazzati dall'utente (Barricate e Basette)
   state.items.forEach(item => {
     const cx = item.x * PX_PER_INCH, cy = item.y * PX_PER_INCH;
     const isSel = item.id === selectedId;
@@ -392,48 +401,44 @@ function draw() {
     if (item.kind === 'barricade') {
       const bw = 2.0 * PX_PER_INCH, bh = 0.35 * PX_PER_INCH;
       ctx.fillStyle = '#d97706'; ctx.strokeStyle = isSel ? '#38bdf8' : '#fef3c7';
-      ctx.lineWidth = isSel ? 3 : 1.5;
+      ctx.lineWidth = isSel ? 4 : 2;
       ctx.fillRect(-bw/2, -bh/2, bw, bh);
       ctx.strokeRect(-bw/2, -bh/2, bw, bh);
     } else {
       const r = ((item.mm / 25.4) / 2) * PX_PER_INCH;
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fillStyle = item.team === 'blue' ? '#2563eb' : '#ea580c'; ctx.fill();
-      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 3 : 1.5; ctx.stroke();
+      ctx.strokeStyle = isSel ? '#38bdf8' : '#fff'; ctx.lineWidth = isSel ? 4 : 2; ctx.stroke();
 
-      // Tacca frontale orientamento
-      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + 6);
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r + 7);
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.5; ctx.stroke();
 
-      // Badge ordine Conceal / Engage
       ctx.fillStyle = item.order === 'Engage' ? '#ef4444' : '#94a3b8';
-      ctx.beginPath(); ctx.arc(r * 0.7, -r * 0.7, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.72, -r * 0.72, 6, 0, Math.PI * 2); ctx.fill();
 
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(item.label, 0, 1);
     }
 
-    // Maniglia visiva di rotazione sull'oggetto selezionato
     if (isSel) {
-      const handleDist = 34;
+      const handleDist = 38;
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -handleDist);
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, -handleDist, 8, 0, Math.PI * 2);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -handleDist, 10, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
-      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
     }
     ctx.restore();
   });
 
-  // Righello distanze
   if (rulerPts) {
     const x1 = rulerPts.x1 * PX_PER_INCH, y1 = rulerPts.y1 * PX_PER_INCH;
     const x2 = rulerPts.x2 * PX_PER_INCH, y2 = rulerPts.y2 * PX_PER_INCH;
-    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    [ [x1,y1], [x2,y2] ].forEach(([px, py]) => {
-      ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2);
+    [[x1,y1], [x2,y2]].forEach(([px, py]) => {
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2);
       ctx.fillStyle = '#38bdf8'; ctx.fill();
     });
   }
@@ -463,8 +468,16 @@ function setRotation(deg) {
   updateSelectionUI(); saveState(); draw();
 }
 
-// Interazione Touch / Pointer unificata
 viewport.addEventListener('pointerdown', e => {
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activePointers.size === 2) {
+    const pts = Array.from(activePointers.values());
+    lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    dragMode = 'pinch';
+    return;
+  }
+
   const pt = screenToInches(e.clientX, e.clientY);
 
   if (rulerMode) {
@@ -474,11 +487,4 @@ viewport.addEventListener('pointerdown', e => {
     return;
   }
 
-  // Controlla prima la maniglia di rotazione dell'oggetto selezionato
-  const sel = state.items.find(i => i.id === selectedId);
-  if (sel) {
-    const rad = (sel.rot || 0) * Math.PI / 180;
-    const distIn = 34 / PX_PER_INCH;
-    const hx = sel.x + Math.sin(rad) * distIn;
-    const hy = sel.y - Math.cos(rad) * distIn;
-    if (Math.hy
+  const sel = state.items.find(i => i.id === 
