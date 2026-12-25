@@ -6,7 +6,7 @@
 <title>KT Armageddon</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
-html,body{margin:0;padding:0;width:100%;height:100dvh;background:#0f172a;color:#f8fafc;font-family:sans-serif;overflow:hidden;display:flex;flex-direction:column}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;background:#0f172a;color:#f8fafc;font-family:sans-serif;overflow:hidden;display:flex;flex-direction:column}
 header{background:#1e293b;border-bottom:1px solid #334155;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-shrink:0}
 .title{font-weight:800;font-size:13px;color:#f97316}
 select,button{background:#334155;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
@@ -331,7 +331,4 @@ document.getElementById('addBase').onclick = function() {
 document.getElementById('addBar').onclick = function() {
   var id = Date.now() + Math.random();
   var bar = new Object();
-  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 0;
-  items.push(bar); selId = id; updSel(); render();
-};
-document.getElementById('rM15').onclick = function() { var it = findI
+  bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y =l
