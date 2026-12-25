@@ -46,7 +46,6 @@ select{background:#0f172a}
     <button type="button" id="zoomOut">-</button>
     <button type="button" id="resetView">R</button>
     <button type="button" class="active" id="toggleGrid">#</button>
-    <button type="button" class="active" id="toggleLabels">A-M</button>
     <button type="button" id="toggleRuler">in</button>
   </div>
 </div>
@@ -74,14 +73,30 @@ var NS = svg.namespaceURI;
 var OBJ_R = (40 / 25.4) / 2;
 var CTRL_R = OBJ_R + 1.0;
 
-var M1 = 'H|3|9.0,13.5;15.0,8.5;24.2,11.0|A,b,24.2,4.3,180;A,b,22.0,17.8,0;B,r,15.0,11.2,0;C,c,21.5,10.8,0;D,d,7.5,11.2,0;E,e,9.0,5.2,0;F,f,4.0,9.0,0;G,g,5.5,17.3,0;H,h,16.0,5.0,0;I,i,28.0,13.8,0;J,j,13.2,17.5,0;K,k,28.2,8.5,0;L,l,2.0,4.0,0;M,m,3.2,12.5,0;M,m,28.7,18.2,0';
-var M2 = 'H|3|7.5,13.2;13.5,10.5;25.0,9.0|A,b,5.0,4.8,180;A,b,9.2,17.2,0;B,r,18.2,11.5,90;C,c,5.2,11.5,180;D,d,15.5,3.5,90;E,e,27.2,9.2,0;F,f,24.0,16.5,180;G,g,11.2,8.2,0;H,h,28.0,13.8,0;I,i,21.2,13.8,0;J,j,23.5,4.0,0;K,k,17.2,17.8,0;L,l,18.5,6.5,0;M,m,11.5,12.5,0;M,m,3.8,15.0,0';
-var M3 = 'H|3|9.5,13.5;15.0,8.2;21.8,11.0|A,b,24.5,5.0,180;A,b,24.5,17.0,0;B,r,7.5,10.0,35;C,c,25.5,11.0,0;D,d,16.2,17.5,-90;E,e,12.0,4.2,0;F,f,16.0,8.8,0;G,g,4.2,17.0,0;H,h,19.0,13.8,0;I,i,4.2,4.0,0;J,j,10.2,17.8,0;K,k,13.2,13.2,0;L,l,18.2,3.8,0;M,m,1.8,7.8,0;M,m,11.5,10.5,0';
-var M4 = 'V|4|11.2,3.5;18.8,10.2;15.0,16.5|A,b,11.2,6.8,90;A,b,18.2,13.5,-90;B,r,6.5,15.0,0;C,c,24.8,5.5,-90;D,d,5.0,5.2,180;E,e,23.8,10.8,0;F,f,14.8,18.8,0;G,g,10.8,13.8,0;H,h,19.5,3.2,0;I,i,25.2,17.0,90;J,j,14.2,11.0,90;K,k,17.5,6.8,90;L,l,20.2,19.2,90;M,m,12.2,1.8,90;M,m,15.2,1.8,90';
-var M5 = 'V|4|10.8,4.8;19.2,6.0;15.0,16.0|A,b,9.5,16.0,40;A,b,19.2,12.8,-90;B,r,21.5,5.5,180;C,c,4.5,12.2,-90;D,d,4.8,4.8,180;E,e,13.5,4.2,0;F,f,14.2,9.2,0;G,g,24.2,14.8,0;H,h,9.0,8.5,0;I,i,15.0,19.0,90;J,j,22.2,18.8,90;K,k,5.0,19.2,90;L,l,17.5,2.2,90;M,m,15.0,13.5,90;M,m,25.2,11.2,90';
-var M6 = 'V|4|15.0,4.2;10.5,16.8;19.5,16.8|A,b,6.2,14.2,90;A,b,23.5,13.5,-90;B,r,14.5,9.2,35;C,c,11.5,17.5,180;D,d,18.2,17.5,0;E,e,23.8,5.2,0;F,f,19.2,2.8,180;G,g,6.0,7.2,0;H,h,19.2,9.2,0;I,i,18.5,14.0,90;J,j,10.5,2.8,90;K,k,25.0,19.2,90;L,l,5.0,2.5,90;M,m,10.8,6.8,90;M,m,14.5,16.5,90';
+var M1 = 'H|3|9.0,13.5;15.0,8.5;24.2,11.0|A,24.2,4.3,180;A,22.0,17.8,0;B,15.0,11.2,0;C,21.5,10.8,0;D,7.5,11.2,0;E,9.0,5.2,0;F,4.0,9.0,0;G,5.5,17.3,0;H,16.0,5.0,0;I,28.0,13.8,0;J,13.2,17.5,0;K,28.2,8.5,0;L,2.0,4.0,0;M,3.2,12.5,0;M,28.7,18.2,0';
+var M2 = 'H|3|7.5,13.2;13.5,10.5;25.0,9.0|A,5.0,4.8,180;A,9.2,17.2,0;B,18.2,11.5,90;C,5.2,11.5,180;D,15.5,3.5,90;E,27.2,9.2,0;F,24.0,16.5,180;G,11.2,8.2,0;H,28.0,13.8,0;I,21.2,13.8,0;J,23.5,4.0,0;K,17.2,17.8,0;L,18.5,6.5,0;M,11.5,12.5,0;M,3.8,15.0,0';
+var M3 = 'H|3|9.5,13.5;15.0,8.2;21.8,11.0|A,24.5,5.0,180;A,24.5,17.0,0;B,7.5,10.0,35;C,25.5,11.0,0;D,16.2,17.5,-90;E,12.0,4.2,0;F,16.0,8.8,0;G,4.2,17.0,0;H,19.0,13.8,0;I,4.2,4.0,0;J,10.2,17.8,0;K,13.2,13.2,0;L,18.2,3.8,0;M,1.8,7.8,0;M,11.5,10.5,0';
+var M4 = 'V|4|11.2,3.5;18.8,10.2;15.0,16.5|A,11.2,6.8,90;A,18.2,13.5,-90;B,6.5,15.0,0;C,24.8,5.5,-90;D,5.0,5.2,180;E,23.8,10.8,0;F,14.8,18.8,0;G,10.8,13.8,0;H,19.5,3.2,0;I,25.2,17.0,90;J,14.2,11.0,90;K,17.5,6.8,90;L,20.2,19.2,90;M,12.2,1.8,90;M,15.2,1.8,90';
+var M5 = 'V|4|10.8,4.8;19.2,6.0;15.0,16.0|A,9.5,16.0,40;A,19.2,12.8,-90;B,21.5,5.5,180;C,4.5,12.2,-90;D,4.8,4.8,180;E,13.5,4.2,0;F,14.2,9.2,0;G,24.2,14.8,0;H,9.0,8.5,0;I,15.0,19.0,90;J,22.2,18.8,90;K,5.0,19.2,90;L,17.5,2.2,90;M,15.0,13.5,90;M,25.2,11.2,90';
+var M6 = 'V|4|15.0,4.2;10.5,16.8;19.5,16.8|A,6.2,14.2,90;A,23.5,13.5,-90;B,14.5,9.2,35;C,11.5,17.5,180;D,18.2,17.5,0;E,23.8,5.2,0;F,19.2,2.8,180;G,6.0,7.2,0;H,19.2,9.2,0;I,18.5,14.0,90;J,10.5,2.8,90;K,25.0,19.2,90;L,5.0,2.5,90;M,10.8,6.8,90;M,14.5,16.5,90';
 
-var mapId = 1, showGrid = true, showLabels = true, items = new Array();
+var POLY = {
+  A: '-2.5,1.8 -2.5,-0.5 -1.3,-1.8 1.3,-1.8 2.5,-0.5 2.5,1.8 1.4,1.8 1.4,1.3 -1.4,1.3 -1.4,1.8',
+  B: '-2.3,-2.9 0.4,-2.9 0.5,-1.4 1.3,-0.6 1.4,1.0 2.5,1.1 2.6,2.7 -2.3,2.7',
+  C: '-2.5,-0.4 1.7,-0.4 1.7,-1.3 0.6,-1.3 0.6,1.6 1.7,1.6 1.7,0.4 -2.5,0.4',
+  D: '-0.5,-2.5 0.5,-2.5 0.5,0.6 1.5,0.6 1.5,1.7 -1.3,1.7 -1.3,0.6 -0.5,0.6',
+  E: '-1.7,-1.6 1.2,-1.6 1.8,-0.5 1.7,1.5 -1.1,1.6 -1.8,0.8 -1.3,0.1 -1.8,-0.5',
+  F: '-1.7,-0.4 -0.4,-1.5 1.3,-1.2 1.6,0.8 0.6,1.6 -0.3,0.8 -1.6,0.7',
+  G: '-1.5,-0.7 0.2,-1.3 1.4,-0.5 1.2,1.0 -0.4,1.3 -1.5,0.6',
+  H: '-1.5,-0.5 -0.3,-1.5 1.2,-1.1 1.6,0.3 0.7,1.4 -0.9,1.3',
+  I: '-1.45,-0.28 -0.4,-0.36 0.7,-0.28 1.45,-0.22 1.4,0.30 0.2,0.34 -0.9,0.26 -1.45,0.20',
+  J: '-1.65,-0.22 -0.3,-0.34 1.45,-0.30 1.65,0.26 0.4,0.34 -1.45,0.30',
+  K: '-1.4,-0.22 1.4,-0.22 1.4,0.22 -1.4,0.22',
+  L: '-1.4,-0.20 1.4,-0.20 1.4,0.20 -1.4,0.20',
+  M: '-0.85,-0.22 0.1,-0.28 0.85,-0.18 0.78,0.24 -0.2,0.28 -0.85,0.18'
+};
+
+var mapId = 1, showGrid = true, items = new Array();
 var vbX = 0, vbY = 0, vbW = 30, vbH = 22;
 var selId = null, mode = null, startX = 0, startY = 0;
 var rMode = false, rPts = null, cntBlue = 1, cntOrange = 1;
@@ -98,8 +113,7 @@ function getRaw(id) {
 
 function addEl(parent, tag, pairs, txt) {
   var n = document.createElementNS(NS, tag);
-  var parts = pairs.split(';');
-  parts.forEach(function(p) {
+  pairs.split(';').forEach(function(p) {
     var kv = p.split('=');
     if (kv.length === 2) n.setAttribute(kv.shift(), kv.join('='));
   });
@@ -119,12 +133,9 @@ function svgPt(cx, cy) {
 function setVB() { svg.setAttribute('viewBox', vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH); }
 
 function render() {
-  var rawStr = getRaw(mapId);
-  var sec = rawStr.split('|');
-  var orient = sec.shift();
-  var dz = parseFloat(sec.shift());
-  var objList = sec.shift().split(';');
-  var terList = sec.shift().split(';');
+  var sec = getRaw(mapId).split('|');
+  var orient = sec.shift(), dz = parseFloat(sec.shift());
+  var objList = sec.shift().split(';'), terList = sec.shift().split(';');
 
   svg.innerHTML = '';
   addEl(svg, 'rect', 'x=0;y=0;width=30;height=22;fill=#26221e');
@@ -147,59 +158,23 @@ function render() {
 
   terList.forEach(function(row) {
     var d = row.split(',');
-    var id = d.shift(), tp = d.shift();
-    var tx = parseFloat(d.shift()), ty = parseFloat(d.shift());
-    var tr = parseFloat(d.shift()) || 0;
+    var id = d.shift(), tx = parseFloat(d.shift()), ty = parseFloat(d.shift()), tr = parseFloat(d.shift()) || 0;
     var g = addEl(svg, 'g', 'transform=translate(' + tx + ',' + ty + ') rotate(' + tr + ')');
+    var isWall = (id === 'A' || id === 'B' || id === 'C' || id === 'D');
+    var fill = id === 'A' ? '#475569' : (isWall ? 'rgba(100,116,139,0.62)' : '#64748b');
+    var stroke = id === 'A' ? '#090d16' : (isWall ? '#cbd5e1' : '#e2e8f0');
+    var sw = id === 'A' ? '0.42' : '0.08';
 
-    if (tp === 'b') {
-      addEl(g, 'polygon', 'points=-2.5,1.8 -2.5,-0.5 -1.3,-1.8 1.3,-1.8 2.5,-0.5 2.5,1.8 1.4,1.8 1.4,1.3 -1.4,1.3 -1.4,1.8;fill=#475569;stroke=#090d16;stroke-width=0.42;stroke-linejoin=miter');
-      addEl(g, 'rect', 'x=-1.4;y=1.25;width=2.8;height=0.45;fill=#64748b');
-      addEl(g, 'line', 'x1=-1.2;y1=1.5;x2=1.2;y2=1.5;stroke=#f8fafc;stroke-width=0.16;stroke-dasharray=0.35,0.25');
-      addEl(g, 'rect', 'x=-1.6;y=0.3;width=1.4;height=0.8;fill=#1e293b');
-    } else if (tp === 'r') {
-      addEl(g, 'polygon', 'points=-2.3,-2.9 0.4,-2.9 0.5,-1.4 1.3,-0.6 1.4,1.0 2.5,1.1 2.6,2.7 -2.3,2.7;fill=rgba(100,116,139,0.68);stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'path', 'd=M -2.2,-3.1 L -2.2,2.9 M -2.5,-2.7 L 0.4,-2.7 M -2.5,2.5 L 2.7,2.5 M 2.3,1.0 L 2.3,2.9;fill=none;stroke=#090d16;stroke-width=0.48;stroke-linecap=square');
-      addEl(g, 'line', 'x1=0.2;y1=2.5;x2=1.8;y2=2.5;stroke=#f8fafc;stroke-width=0.16;stroke-dasharray=0.3,0.2');
-    } else if (tp === 'c') {
-      addEl(g, 'polygon', 'points=-2.5,-0.4 1.7,-0.4 1.7,-1.3 0.6,-1.3 0.6,1.6 1.7,1.6 1.7,0.4 -2.5,0.4;fill=rgba(100,116,139,0.55);stroke=#94a3b8;stroke-width=0.06');
-      addEl(g, 'path', 'd=M -2.4,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.5;fill=none;stroke=#090d16;stroke-width=0.46;stroke-linecap=square');
-    } else if (tp === 'd') {
-      addEl(g, 'polygon', 'points=-0.5,-2.5 0.5,-2.5 0.5,0.6 1.5,0.6 1.5,1.7 -1.3,1.7 -1.3,0.6 -0.5,0.6;fill=rgba(100,116,139,0.55);stroke=#94a3b8;stroke-width=0.06');
-      addEl(g, 'path', 'd=M 0,-2.5 L 0,2.2 M -1.2,1.2 L 1.4,1.2;fill=none;stroke=#090d16;stroke-width=0.46;stroke-linecap=square');
-    } else if (tp === 'e') {
-      addEl(g, 'polygon', 'points=-1.7,-1.6 1.2,-1.6 1.8,-0.5 1.7,1.5 -1.1,1.6 -1.8,0.8 -1.3,0.1 -1.8,-0.5;fill=#64748b;stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'path', 'd=M -1.7,0.7 A 1.1,1.1 0 0,1 -0.6,1.6;fill=none;stroke=#1e293b;stroke-width=0.22');
-    } else if (tp === 'f') {
-      addEl(g, 'polygon', 'points=-1.7,-0.4 -0.4,-1.5 1.3,-1.2 1.6,0.8 0.6,1.6 -0.3,0.8 -1.6,0.7;fill=#64748b;stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'path', 'd=M -1.5,0.6 A 1.2,1.2 0 0,0 -0.2,-0.8;fill=none;stroke=#1e293b;stroke-width=0.20');
-    } else if (tp === 'g') {
-      addEl(g, 'polygon', 'points=-1.5,-0.7 0.2,-1.3 1.4,-0.5 1.2,1.0 -0.4,1.3 -1.5,0.6;fill=#64748b;stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'rect', 'x=-0.6;y=-0.85;width=1.2;height=0.22;fill=#1e293b');
-    } else if (tp === 'h') {
-      addEl(g, 'polygon', 'points=-1.5,-0.5 -0.3,-1.5 1.2,-1.1 1.6,0.3 0.7,1.4 -0.9,1.3;fill=#64748b;stroke=#cbd5e1;stroke-width=0.08');
-      addEl(g, 'rect', 'x=0.4;y=-0.05;width=1.3;height=0.24;fill=#1e293b');
-    } else if (tp === 'i') {
-      addEl(g, 'polygon', 'points=-1.45,-0.28 -0.4,-0.36 0.7,-0.28 1.45,-0.22 1.4,0.30 0.2,0.34 -0.9,0.26 -1.45,0.20;fill=#64748b;stroke=#e2e8f0;stroke-width=0.07');
-      addEl(g, 'line', 'x1=-1.1;y1=0;x2=1.1;y2=0;stroke=#1e293b;stroke-width=0.14');
-    } else if (tp === 'j') {
-      addEl(g, 'polygon', 'points=-1.65,-0.22 -0.3,-0.34 1.45,-0.30 1.65,0.26 0.4,0.34 -1.45,0.30;fill=#64748b;stroke=#e2e8f0;stroke-width=0.07');
-      addEl(g, 'line', 'x1=-1.2;y1=0;x2=1.2;y2=0;stroke=#1e293b;stroke-width=0.14');
-    } else if (tp === 'k') {
-      addEl(g, 'rect', 'x=-1.4;y=-0.20;width=2.8;height=0.40;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
-      addEl(g, 'rect', 'x=-0.26;y=-0.44;width=0.52;height=0.88;rx=0.06;fill=#0f172a;stroke=#94a3b8;stroke-width=0.05');
-    } else if (tp === 'l') {
-      addEl(g, 'rect', 'x=-1.4;y=-0.18;width=2.8;height=0.36;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
-      addEl(g, 'rect', 'x=-0.72;y=-0.44;width=0.48;height=0.88;rx=0.06;fill=#0f172a;stroke=#94a3b8;stroke-width=0.05');
-    } else {
-      addEl(g, 'polygon', 'points=-0.85,-0.22 0.1,-0.28 0.85,-0.18 0.78,0.24 -0.2,0.28 -0.85,0.18;fill=#64748b;stroke=#e2e8f0;stroke-width=0.06');
-    }
+    addEl(g, 'polygon', 'points=' + POLY[id] + ';fill=' + fill + ';stroke=' + stroke + ';stroke-width=' + sw);
 
-    if (showLabels) {
-      var lg = addEl(g, 'g', 'transform=rotate(' + (-tr) + ')');
-      addEl(lg, 'rect', 'x=-0.35;y=-0.35;width=0.70;height=0.70;rx=0.14;fill=rgba(15,23,42,0.84);stroke=rgba(255,255,255,0.28);stroke-width=0.04');
-      addEl(lg, 'text', 'x=0;y=0.20;fill=#f8fafc;font-size=0.50;font-weight=bold;text-anchor=middle', id);
-    }
+    if (id === 'A') addEl(g, 'line', 'x1=-1.2;y1=1.5;x2=1.2;y2=1.5;stroke=#f8fafc;stroke-width=0.16;stroke-dasharray=0.35,0.25');
+    if (id === 'B') addEl(g, 'path', 'd=M -2.2,-3.1 L -2.2,2.9 M -2.5,-2.7 L 0.4,-2.7 M -2.5,2.5 L 2.7,2.5 M 2.3,1.0 L 2.3,2.9;fill=none;stroke=#090d16;stroke-width=0.48');
+    if (id === 'C') addEl(g, 'path', 'd=M -2.4,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.5;fill=none;stroke=#090d16;stroke-width=0.46');
+    if (id === 'D') addEl(g, 'path', 'd=M 0,-2.5 L 0,2.2 M -1.2,1.2 L 1.4,1.2;fill=none;stroke=#090d16;stroke-width=0.46');
+    if (id === 'K') addEl(g, 'rect', 'x=-0.26;y=-0.44;width=0.52;height=0.88;fill=#0f172a');
+    if (id === 'L') addEl(g, 'rect', 'x=-0.72;y=-0.44;width=0.48;height=0.88;fill=#0f172a');
+
+    addEl(g, 'text', 'x=0;y=0.22;fill=#f8fafc;font-size=0.58;font-weight=bold;text-anchor=middle;transform=rotate(' + (-tr) + ')', id);
   });
 
   var oIdx = 1;
@@ -243,8 +218,7 @@ function findItem(id) {
 }
 
 function updSel() {
-  var p = document.getElementById('selPanel');
-  var it = findItem(selId);
+  var p = document.getElementById('selPanel'), it = findItem(selId);
   if (!it) { p.style.display = 'none'; return; }
   p.style.display = 'flex';
   var d = Math.round(((it.rot || 0) % 360 + 360) % 360);
@@ -315,25 +289,35 @@ document.getElementById('zoomOut').onclick = function() {
 };
 document.getElementById('resetView').onclick = function() { vbX = 0; vbY = 0; vbW = 30; vbH = 22; setVB(); };
 document.getElementById('toggleGrid').onclick = function(e) { showGrid = !showGrid; e.target.classList.toggle('active', showGrid); render(); };
-document.getElementById('toggleLabels').onclick = function(e) { showLabels = !showLabels; e.target.classList.toggle('active', showLabels); render(); };
 document.getElementById('toggleRuler').onclick = function(e) { rMode = !rMode; e.target.classList.toggle('active', rMode); if (!rMode) { rPts = null; updRuler(); render(); } };
 document.getElementById('addBase').onclick = function() {
-  var team = document.getElementById('teamSel').value;
-  var mm = parseFloat(document.getElementById('baseSel').value);
-  var id = Date.now() + Math.random();
-  var b = new Object();
-  b.id = id; b.kind = 'base'; b.team = team; b.mm = mm;
+  var team = document.getElementById('teamSel').value, mm = parseFloat(document.getElementById('baseSel').value), id = Date.now() + Math.random();
+  var b = new Object(); b.id = id; b.kind = 'base'; b.team = team; b.mm = mm;
   b.lbl = (team === 'blue' ? 'B' : 'O') + (team === 'blue' ? cntBlue++ : cntOrange++);
   b.ord = 'Conceal'; b.x = 15; b.y = team === 'blue' ? 2 : 20; b.rot = team === 'blue' ? 180 : 0;
   items.push(b); selId = id; updSel(); render();
 };
 document.getElementById('addBar').onclick = function() {
-  var id = Date.now() + Math.random();
-  var bar = new Object();
+  var id = Date.now() + Math.random(), bar = new Object();
   bar.id = id; bar.kind = 'bar'; bar.x = 15; bar.y = 11; bar.rot = 0;
   items.push(bar); selId = id; updSel(); render();
 };
 document.getElementById('rM15').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) - 15); };
 document.getElementById('rP15').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) + 15); };
 document.getElementById('rP45').onclick = function() { var it = findItem(selId); if (it) setRot((it.rot || 0) + 45); };
-document.getElementById('rSlide').oninput = function(
+document.getElementById('rSlide').oninput = function(e) { setRot(parseFloat(e.target.value)); };
+document.getElementById('tOrder').onclick = function() {
+  var it = findItem(selId);
+  if (it && it.kind === 'base') { it.ord = it.ord === 'Conceal' ? 'Engage' : 'Conceal'; updSel(); render(); }
+};
+document.getElementById('delIt').onclick = function() {
+  var next = new Array();
+  items.forEach(function(it) { if (it.id !== selId) next.push(it); });
+  items = next; selId = null; updSel(); render();
+};
+document.getElementById('clearAll').onclick = function() { items = new Array(); selId = null; cntBlue = 1; cntOrange = 1; updSel(); render(); };
+
+render();
+</script>
+</body>
+</html>
