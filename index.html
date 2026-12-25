@@ -13,13 +13,12 @@ header{background:#1e293b;border-bottom:1px solid #334155;padding:8px 10px;displ
 .title{font-weight:800;font-size:13px;color:#f97316}
 select,button{background:#334155;color:#f8fafc;border:1px solid #475569;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600}
 select{background:#0f172a}
-#viewport{flex:1;position:relative;width:100%;min-height:220px;background:#090d16;touch-action:none;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
-#boardWrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-#boardWrap svg{width:100%;height:100%;max-width:100%;max-height:100%;background:#26231f;border:2px solid #94a3b8;border-radius:4px;display:block}
+#viewport{flex:1;position:relative;width:100%;background:#090d16;touch-action:none;display:flex;align-items:center;justify-content:center;padding:8px}
+svg#board{width:100%;height:100%;max-width:100%;max-height:100%;background:#27231f;border:2px solid #94a3b8;border-radius:4px;display:block}
 .tools{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:10}
-.tools button{width:38px;height:38px;padding:0;font-size:13px;background:rgba(30,41,59,0.92)}
+.tools button{width:38px;height:38px;padding:0;font-size:16px;background:rgba(30,41,59,0.92)}
 .tools button.active{background:#0284c7;border-color:#38bdf8}
-#rulerBadge{position:absolute;top:10px;left:10px;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;color:#38bdf8;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:none;z-index:10}
+#rulerBadge{position:absolute;top:10px;left:10px;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;color:#38bdf8;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:700;display:none}
 .bottom{background:#1e293b;border-top:1px solid #334155;padding:8px 10px 12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0}
 .row{display:flex;align-items:center;gap:6px;overflow-x:auto}
 .primary{background:#2563eb;border-color:#3b82f6}
@@ -31,7 +30,7 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
 </head>
 <body>
 <header>
-  <div class="title">KILLZONE: ARMAGEDDON</div>
+  <div class="title">KT ARMAGEDDON</div>
   <select id="mapSelect">
     <option value="1">Mappa 1 (Lati Lunghi)</option>
     <option value="2">Mappa 2 (Lati Lunghi)</option>
@@ -42,26 +41,25 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
   </select>
 </header>
 <div id="viewport">
-  <div id="boardWrap"></div>
+  <svg id="board" viewBox="0 0 30 22" preserveAspectRatio="xMidYMid meet"></svg>
   <div id="rulerBadge">Distanza: 0.0 in</div>
   <div class="tools">
     <button type="button" id="zoomIn">+</button>
-    <button type="button" id="zoomOut">-</button>
-    <button type="button" id="resetView">R</button>
+    <button type="button" id="zoomOut">−</button>
+    <button type="button" id="resetView">⟲</button>
     <button type="button" class="active" id="toggleGrid">#</button>
-    <button type="button" class="active" id="toggleLabels">A-M</button>
-    <button type="button" id="toggleRuler">in</button>
+    <button type="button" id="toggleRuler">📏</button>
   </div>
 </div>
 <div class="bottom">
   <div id="selPanel">
-    <button type="button" id="rM15">-15</button>
-    <button type="button" id="rP15">+15</button>
-    <button type="button" id="rP45">+45</button>
+    <button type="button" id="rM15">-15°</button>
+    <button type="button" id="rP15">+15°</button>
+    <button type="button" id="rP45">+45°</button>
     <input type="range" id="rSlide" min="0" max="360" value="0">
-    <span id="rLbl" style="font-size:11px;min-width:28px;text-align:right">0</span>
+    <span id="rLbl" style="font-size:11px;min-width:28px;text-align:right">0°</span>
     <button type="button" id="tOrder" style="display:none">Conceal</button>
-    <button type="button" class="danger" id="delIt">X</button>
+    <button type="button" class="danger" id="delIt">✕</button>
   </div>
   <div class="row">
     <select id="teamSel"><option value="blue">Team Blu</option><option value="orange">Team Arancio</option></select>
@@ -73,326 +71,253 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
 </div>
 <script>
 (function(){
-  var OBJ_R = (40/25.4)/2;
-  var CTRL_R = OBJ_R + 1.0;
+  try {
+    const svg = document.getElementById('board');
+    const NS = svg.namespaceURI;
+    const OBJ_R = (40/25.4)/2;
+    const CTRL_R = OBJ_R + 1.0;
 
-  var MAPS = {
-    1: {
-      o: 'H', dz: 3,
-      obj: [{x:10.5, y:14.2}, {x:15.2, y:8.8}, {x:24.8, y:11.0}],
-      ter: [
-        {id:'A', t:'bunker', x:24.2, y:4.8,  r:180},
-        {id:'A', t:'bunker', x:22.2, y:18.2, r:0},
-        {id:'B', t:'ruinB',  x:15.2, y:11.8, r:0},
-        {id:'C', t:'wallC',  x:22.2, y:10.8, r:0},
-        {id:'D', t:'wallD',  x:8.8,  y:12.2, r:0},
-        {id:'E', t:'rubbleE',x:10.5, y:5.8,  r:0},
-        {id:'F', t:'rubbleF',x:5.2,  y:9.2,  r:0},
-        {id:'G', t:'rubbleG',x:6.8,  y:17.2, r:0},
-        {id:'H', t:'rubbleH',x:16.8, y:5.5,  r:0},
-        {id:'I', t:'barI',   x:28.2, y:14.2, r:0},
-        {id:'J', t:'barJ',   x:13.8, y:17.8, r:0},
-        {id:'K', t:'barK',   x:28.0, y:8.8,  r:0},
-        {id:'L', t:'barL',   x:3.0,  y:4.8,  r:0},
-        {id:'M', t:'barM',   x:4.2,  y:13.2, r:0},
-        {id:'M', t:'barM',   x:28.5, y:18.2, r:0}
-      ]
-    },
-    2: {
-      o: 'H', dz: 3,
-      obj: [{x:8.0, y:13.2}, {x:13.8, y:10.8}, {x:25.2, y:9.2}],
-      ter: [
-        {id:'A', t:'bunker', x:6.2,  y:5.2,  r:180},
-        {id:'A', t:'bunker', x:9.8,  y:18.0, r:0},
-        {id:'B', t:'ruinB',  x:18.2, y:11.8, r:90},
-        {id:'C', t:'wallC',  x:6.2,  y:12.0, r:180},
-        {id:'D', t:'wallD',  x:16.2, y:4.2,  r:90},
-        {id:'E', t:'rubbleE',x:27.2, y:9.5,  r:0},
-        {id:'F', t:'rubbleF',x:24.5, y:16.8, r:180},
-        {id:'G', t:'rubbleG',x:11.5, y:8.8,  r:0},
-        {id:'H', t:'rubbleH',x:28.2, y:14.0, r:0},
-        {id:'I', t:'barI',   x:21.5, y:14.2, r:0},
-        {id:'J', t:'barJ',   x:23.8, y:4.2,  r:0},
-        {id:'K', t:'barK',   x:17.2, y:18.2, r:0},
-        {id:'L', t:'barL',   x:18.5, y:6.8,  r:0},
-        {id:'M', t:'barM',   x:12.0, y:13.2, r:0},
-        {id:'M', t:'barM',   x:4.2,  y:16.0, r:0}
-      ]
-    },
-    3: {
-      o: 'H', dz: 3,
-      obj: [{x:9.5, y:13.8}, {x:14.5, y:8.2}, {x:21.5, y:11.2}],
-      ter: [
-        {id:'A', t:'bunker', x:24.2, y:5.2,  r:180},
-        {id:'A', t:'bunker', x:24.5, y:17.2, r:0},
-        {id:'B', t:'ruinB',  x:7.8,  y:10.5, r:35},
-        {id:'C', t:'wallC',  x:25.2, y:11.2, r:0},
-        {id:'D', t:'wallD',  x:16.2, y:17.8, r:-90},
-        {id:'E', t:'rubbleE',x:11.8, y:5.2,  r:0},
-        {id:'F', t:'rubbleF',x:15.8, y:9.2,  r:0},
-        {id:'G', t:'rubbleG',x:4.5,  y:17.0, r:0},
-        {id:'H', t:'rubbleH',x:18.8, y:14.0, r:0},
-        {id:'I', t:'barI',   x:4.5,  y:4.8,  r:0},
-        {id:'J', t:'barJ',   x:10.2, y:18.2, r:0},
-        {id:'K', t:'barK',   x:12.8, y:13.8, r:0},
-        {id:'L', t:'barL',   x:17.8, y:4.2,  r:0},
-        {id:'M', t:'barM',   x:2.2,  y:8.2,  r:0},
-        {id:'M', t:'barM',   x:11.2, y:11.2, r:0}
-      ]
-    },
-    4: {
-      o: 'V', dz: 4,
-      obj: [{x:11.5, y:4.5}, {x:18.5, y:9.5}, {x:14.8, y:14.5}],
-      ter: [
-        {id:'A', t:'bunker', x:11.5, y:7.5,  r:90},
-        {id:'A', t:'bunker', x:18.2, y:12.8, r:-90},
-        {id:'B', t:'ruinB',  x:6.5,  y:15.2, r:0},
-        {id:'C', t:'wallC',  x:24.8, y:5.8,  r:-90},
-        {id:'D', t:'wallD',  x:4.8,  y:5.5,  r:180},
-        {id:'E', t:'rubbleE',x:23.5, y:10.8, r:0},
-        {id:'F', t:'rubbleF',x:14.2, y:17.2, r:0},
-        {id:'G', t:'rubbleG',x:10.5, y:13.5, r:0},
-        {id:'H', t:'rubbleH',x:19.5, y:4.0,  r:0},
-        {id:'I', t:'barI',   x:25.2, y:16.2, r:90},
-        {id:'J', t:'barJ',   x:14.2, y:10.8, r:90},
-        {id:'K', t:'barK',   x:17.2, y:6.8,  r:90},
-        {id:'L', t:'barL',   x:19.8, y:17.8, r:90},
-        {id:'M', t:'barM',   x:12.0, y:2.2,  r:90},
-        {id:'M', t:'barM',   x:15.2, y:2.2,  r:90}
-      ]
-    },
-    5: {
-      o: 'V', dz: 4,
-      obj: [{x:11.2, y:5.5}, {x:18.8, y:6.2}, {x:15.0, y:14.2}],
-      ter: [
-        {id:'A', t:'bunker', x:10.8, y:15.2, r:35},
-        {id:'A', t:'bunker', x:18.5, y:12.0, r:-90},
-        {id:'B', t:'ruinB',  x:21.5, y:5.8,  r:180},
-        {id:'C', t:'wallC',  x:5.2,  y:12.2, r:-90},
-        {id:'D', t:'wallD',  x:5.2,  y:5.2,  r:180},
-        {id:'E', t:'rubbleE',x:13.5, y:5.2,  r:0},
-        {id:'F', t:'rubbleF',x:14.2, y:9.5,  r:0},
-        {id:'G', t:'rubbleG',x:23.8, y:13.8, r:0},
-        {id:'H', t:'rubbleH',x:9.2,  y:8.8,  r:0},
-        {id:'I', t:'barI',   x:15.0, y:16.8, r:90},
-        {id:'J', t:'barJ',   x:21.2, y:16.8, r:90},
-        {id:'K', t:'barK',   x:5.5,  y:17.2, r:90},
-        {id:'L', t:'barL',   x:16.8, y:3.2,  r:90},
-        {id:'M', t:'barM',   x:15.0, y:12.2, r:90},
-        {id:'M', t:'barM',   x:24.8, y:10.2, r:90}
-      ]
-    },
-    6: {
-      o: 'V', dz: 4,
-      obj: [{x:14.8, y:5.2}, {x:10.2, y:15.5}, {x:18.8, y:15.8}],
-      ter: [
-        {id:'A', t:'bunker', x:6.5,  y:14.2, r:90},
-        {id:'A', t:'bunker', x:23.2, y:13.8, r:-90},
-        {id:'B', t:'ruinB',  x:14.2, y:9.2,  r:32},
-        {id:'C', t:'wallC',  x:11.2, y:16.8, r:180},
-        {id:'D', t:'wallD',  x:18.2, y:17.2, r:0},
-        {id:'E', t:'rubbleE',x:24.2, y:6.2,  r:0},
-        {id:'F', t:'rubbleF',x:19.5, y:3.5,  r:180},
-        {id:'G', t:'rubbleG',x:6.2,  y:8.2,  r:0},
-        {id:'H', t:'rubbleH',x:19.2, y:9.8,  r:0},
-        {id:'I', t:'barI',   x:17.8, y:13.5, r:90},
-        {id:'J', t:'barJ',   x:11.0, y:3.5,  r:90},
-        {id:'K', t:'barK',   x:24.2, y:18.8, r:90},
-        {id:'L', t:'barL',   x:5.2,  y:3.5,  r:90},
-        {id:'M', t:'barM',   x:10.8, y:7.5,  r:90},
-        {id:'M', t:'barM',   x:13.8, y:15.5, r:90}
-      ]
-    }
-  };
-
-  var st = {mapId:1, grid:true, labels:true, items:[]};
-  var vb = {x:0, y:0, w:30, h:22};
-  var selId = null, mode = null, start = {x:0,y:0}, rMode = false, rPts = null;
-  var cnt = {blue:1, orange:1};
-  var wrap = document.getElementById('boardWrap');
-  var mapSel = document.getElementById('mapSelect');
-
-  function getSvg(){ return wrap.querySelector('svg'); }
-
-  function svgPt(cx, cy){
-    var svg = getSvg();
-    if(!svg) return {x:15, y:11};
-    var rect = svg.getBoundingClientRect();
-    if(!rect.width || !rect.height) return {x:15, y:11};
-    var scale = Math.min(rect.width / vb.w, rect.height / vb.h);
-    var offX = (rect.width - vb.w * scale) / 2;
-    var offY = (rect.height - vb.h * scale) / 2;
-    return {
-      x: vb.x + (cx - rect.left - offX) / scale,
-      y: vb.y + (cy - rect.top - offY) / scale
+    // t: 'b'=bunker A, 'r'=rovina B, 'c'=muro C, 'd'=muro D, 'w'=macerie E-H, 's'=barricate I-M
+    const MAPS = {
+      1:{o:'H',dz:3,obj:[{x:10.5,y:14.2},{x:15.2,y:8.8},{x:24.8,y:11.0}],ter:[
+        {id:'A',t:'b',x:24.2,y:4.8,w:5.2,h:3.6,r:180},{id:'A',t:'b',x:22.2,y:18.2,w:5.2,h:3.6,r:0},
+        {id:'B',t:'r',x:15.2,y:11.8,w:4.8,h:5.8,r:0},{id:'C',t:'c',x:22.2,y:10.8,w:4.4,h:2.8,r:0},
+        {id:'D',t:'d',x:8.8,y:12.2,w:2.6,h:4.8,r:0},{id:'E',t:'w',x:10.5,y:5.8,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:5.2,y:9.2,w:3.2,h:2.8,r:0},{id:'G',t:'w',x:6.8,y:17.2,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:16.8,y:5.5,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:28.2,y:14.2,w:2.8,h:0.7,r:0},
+        {id:'J',t:'s',x:13.8,y:17.8,w:3.2,h:0.7,r:0},{id:'K',t:'s',x:28.0,y:8.8,w:2.8,h:0.6,r:0},
+        {id:'L',t:'s',x:3.0,y:4.8,w:2.8,h:0.6,r:0},{id:'M',t:'s',x:4.2,y:13.2,w:1.8,h:0.5,r:0},
+        {id:'M',t:'s',x:28.5,y:18.2,w:1.8,h:0.5,r:0}]},
+      2:{o:'H',dz:3,obj:[{x:8.0,y:13.2},{x:13.8,y:10.8},{x:25.2,y:9.2}],ter:[
+        {id:'A',t:'b',x:6.2,y:5.2,w:5.2,h:3.6,r:180},{id:'A',t:'b',x:9.8,y:18.0,w:5.2,h:3.6,r:0},
+        {id:'B',t:'r',x:18.2,y:11.8,w:4.8,h:5.8,r:90},{id:'C',t:'c',x:6.2,y:12.0,w:4.4,h:2.8,r:180},
+        {id:'D',t:'d',x:16.2,y:4.2,w:2.6,h:4.8,r:90},{id:'E',t:'w',x:27.2,y:9.5,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:24.5,y:16.8,w:3.2,h:2.8,r:180},{id:'G',t:'w',x:11.5,y:8.8,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:28.2,y:14.0,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:21.5,y:14.2,w:2.8,h:0.7,r:0},
+        {id:'J',t:'s',x:23.8,y:4.2,w:3.2,h:0.7,r:0},{id:'K',t:'s',x:17.2,y:18.2,w:2.8,h:0.6,r:0},
+        {id:'L',t:'s',x:18.5,y:6.8,w:2.8,h:0.6,r:0},{id:'M',t:'s',x:12.0,y:13.2,w:1.8,h:0.5,r:0},
+        {id:'M',t:'s',x:4.2,y:16.0,w:1.8,h:0.5,r:0}]},
+      3:{o:'H',dz:3,obj:[{x:9.5,y:13.8},{x:14.5,y:8.2},{x:21.5,y:11.2}],ter:[
+        {id:'A',t:'b',x:24.2,y:5.2,w:5.2,h:3.6,r:180},{id:'A',t:'b',x:24.5,y:17.2,w:5.2,h:3.6,r:0},
+        {id:'B',t:'r',x:7.8,y:10.5,w:4.8,h:5.8,r:35},{id:'C',t:'c',x:25.2,y:11.2,w:4.4,h:2.8,r:0},
+        {id:'D',t:'d',x:16.2,y:17.8,w:2.6,h:4.8,r:-90},{id:'E',t:'w',x:11.8,y:5.2,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:15.8,y:9.2,w:3.2,h:2.8,r:0},{id:'G',t:'w',x:4.5,y:17.0,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:18.8,y:14.0,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:4.5,y:4.8,w:2.8,h:0.7,r:0},
+        {id:'J',t:'s',x:10.2,y:18.2,w:3.2,h:0.7,r:0},{id:'K',t:'s',x:12.8,y:13.8,w:2.8,h:0.6,r:0},
+        {id:'L',t:'s',x:17.8,y:4.2,w:2.8,h:0.6,r:0},{id:'M',t:'s',x:2.2,y:8.2,w:1.8,h:0.5,r:0},
+        {id:'M',t:'s',x:11.2,y:11.2,w:1.8,h:0.5,r:0}]},
+      4:{o:'V',dz:4,obj:[{x:11.5,y:4.5},{x:18.5,y:9.5},{x:14.8,y:14.5}],ter:[
+        {id:'A',t:'b',x:11.5,y:7.5,w:5.2,h:3.6,r:90},{id:'A',t:'b',x:18.2,y:12.8,w:5.2,h:3.6,r:-90},
+        {id:'B',t:'r',x:6.5,y:15.2,w:4.8,h:5.8,r:0},{id:'C',t:'c',x:24.8,y:5.8,w:4.4,h:2.8,r:-90},
+        {id:'D',t:'d',x:4.8,y:5.5,w:2.6,h:4.8,r:180},{id:'E',t:'w',x:23.5,y:10.8,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:14.2,y:17.2,w:3.2,h:2.8,r:0},{id:'G',t:'w',x:10.5,y:13.5,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:19.5,y:4.0,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:25.2,y:16.2,w:2.8,h:0.7,r:90},
+        {id:'J',t:'s',x:14.2,y:10.8,w:3.2,h:0.7,r:90},{id:'K',t:'s',x:17.2,y:6.8,w:2.8,h:0.6,r:90},
+        {id:'L',t:'s',x:19.8,y:17.8,w:2.8,h:0.6,r:90},{id:'M',t:'s',x:12.0,y:2.2,w:1.8,h:0.5,r:90},
+        {id:'M',t:'s',x:15.2,y:2.2,w:1.8,h:0.5,r:90}]},
+      5:{o:'V',dz:4,obj:[{x:11.2,y:5.5},{x:18.8,y:6.2},{x:15.0,y:14.2}],ter:[
+        {id:'A',t:'b',x:10.8,y:15.2,w:5.2,h:3.6,r:35},{id:'A',t:'b',x:18.5,y:12.0,w:5.2,h:3.6,r:-90},
+        {id:'B',t:'r',x:21.5,y:5.8,w:4.8,h:5.8,r:180},{id:'C',t:'c',x:5.2,y:12.2,w:4.4,h:2.8,r:-90},
+        {id:'D',t:'d',x:5.2,y:5.2,w:2.6,h:4.8,r:180},{id:'E',t:'w',x:13.5,y:5.2,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:14.2,y:9.5,w:3.2,h:2.8,r:0},{id:'G',t:'w',x:23.8,y:13.8,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:9.2,y:8.8,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:15.0,y:16.8,w:2.8,h:0.7,r:90},
+        {id:'J',t:'s',x:21.2,y:16.8,w:3.2,h:0.7,r:90},{id:'K',t:'s',x:5.5,y:17.2,w:2.8,h:0.6,r:90},
+        {id:'L',t:'s',x:16.8,y:3.2,w:2.8,h:0.6,r:90},{id:'M',t:'s',x:15.0,y:12.2,w:1.8,h:0.5,r:90},
+        {id:'M',t:'s',x:24.8,y:10.2,w:1.8,h:0.5,r:90}]},
+      6:{o:'V',dz:4,obj:[{x:14.8,y:5.2},{x:10.2,y:15.5},{x:18.8,y:15.8}],ter:[
+        {id:'A',t:'b',x:6.5,y:14.2,w:5.2,h:3.6,r:90},{id:'A',t:'b',x:23.2,y:13.8,w:5.2,h:3.6,r:-90},
+        {id:'B',t:'r',x:14.2,y:9.2,w:4.8,h:5.8,r:32},{id:'C',t:'c',x:11.2,y:16.8,w:4.4,h:2.8,r:180},
+        {id:'D',t:'d',x:18.2,y:17.2,w:2.6,h:4.8,r:0},{id:'E',t:'w',x:24.2,y:6.2,w:3.6,h:3.2,r:0},
+        {id:'F',t:'w',x:19.5,y:3.5,w:3.2,h:2.8,r:180},{id:'G',t:'w',x:6.2,y:8.2,w:3.0,h:2.4,r:0},
+        {id:'H',t:'w',x:19.2,y:9.8,w:3.2,h:2.8,r:0},{id:'I',t:'s',x:17.8,y:13.5,w:2.8,h:0.7,r:90},
+        {id:'J',t:'s',x:11.0,y:3.5,w:3.2,h:0.7,r:90},{id:'K',t:'s',x:24.2,y:18.8,w:2.8,h:0.6,r:90},
+        {id:'L',t:'s',x:5.2,y:3.5,w:2.8,h:0.6,r:90},{id:'M',t:'s',x:10.8,y:7.5,w:1.8,h:0.5,r:90},
+        {id:'M',t:'s',x:13.8,y:15.5,w:1.8,h:0.5,r:90}]}
     };
-  }
+    let st = {mapId:1, grid:true, items:[]};
+    let vb = {x:0, y:0, w:30, h:22};
+    let selId = null, mode = null, start = {x:0,y:0}, rMode = false, rPts = null;
+    let cnt = {blue:1, orange:1};
+    const mapSel = document.getElementById('mapSelect');
 
-  function terrainMarkup(t){
-    var rot = t.r || 0;
-    var s = '<g transform="translate(' + t.x + ',' + t.y + ') rotate(' + rot + ')">';
-    var dw = '#0f172a', rf = '#4b5563', rs = '#9ca3af';
-
-    if (t.t === 'bunker') {
-      s += '<polygon points="-2.5,1.8 -2.5,-0.5 -1.3,-1.8 1.3,-1.8 2.5,-0.5 2.5,1.8 1.4,1.8 1.4,1.3 -1.4,1.3 -1.4,1.8" fill="#374151" stroke="' + dw + '" stroke-width="0.45" stroke-linejoin="miter"/>';
-      s += '<rect x="-1.5" y="1.2" width="3.0" height="0.5" fill="#6b7280"/>';
-    } else if (t.t === 'ruinB') {
-      s += '<polygon points="-2.2,-2.8 0.2,-2.8 0.2,-1.2 1.2,-0.5 1.2,1.2 2.4,1.2 2.4,2.6 -2.2,2.6" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.08"/>';
-      s += '<path d="M -2.2,-3.2 L -2.2,3.0 M -2.6,-2.7 L 0.5,-2.7 M -2.6,2.5 L 2.8,2.5 M 2.3,1.0 L 2.3,3.0" fill="none" stroke="' + dw + '" stroke-width="0.52" stroke-linecap="square"/>';
-    } else if (t.t === 'wallC') {
-      s += '<path d="M -2.5,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.6" fill="none" stroke="' + dw + '" stroke-width="0.48" stroke-linecap="square"/>';
-    } else if (t.t === 'wallD') {
-      s += '<path d="M 0,-2.6 L 0,2.2 M -1.2,1.2 L 1.4,1.2" fill="none" stroke="' + dw + '" stroke-width="0.48" stroke-linecap="square"/>';
-    } else if (t.t === 'rubbleE') {
-      s += '<polygon points="-1.7,-1.5 1.1,-1.6 1.8,-0.4 1.6,1.5 -0.8,1.6 -1.8,0.8 -1.3,0.1 -1.8,-0.5" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.08"/>';
-    } else if (t.t === 'rubbleF') {
-      s += '<polygon points="-1.6,-0.6 -0.2,-1.5 1.4,-1.2 1.6,0.8 0.6,1.6 -0.3,0.8 -1.5,0.7" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.08"/>';
-    } else if (t.t === 'rubbleG') {
-      s += '<polygon points="-1.4,-0.8 0.2,-1.3 1.4,-0.5 1.2,0.9 -0.4,1.3 -1.5,0.6" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.08"/>';
-    } else if (t.t === 'rubbleH') {
-      s += '<polygon points="-1.5,-0.5 -0.3,-1.5 1.2,-1.1 1.6,0.3 0.7,1.4 -0.9,1.3" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.08"/>';
-    } else if (t.t === 'barI') {
-      s += '<rect x="-1.4" y="-0.32" width="2.8" height="0.64" rx="0.15" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.07"/>';
-    } else if (t.t === 'barJ') {
-      s += '<polygon points="-1.6,-0.25 1.5,-0.35 1.7,0.3 -1.5,0.35" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.07"/>';
-    } else if (t.t === 'barK') {
-      s += '<rect x="-1.4" y="-0.22" width="2.8" height="0.44" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.06"/>';
-      s += '<rect x="-0.25" y="-0.42" width="0.55" height="0.84" fill="' + dw + '"/>';
-    } else if (t.t === 'barL') {
-      s += '<rect x="-1.4" y="-0.20" width="2.8" height="0.40" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.06"/>';
-      s += '<rect x="-0.7" y="-0.42" width="0.5" height="0.84" fill="' + dw + '"/>';
-    } else if (t.t === 'barM') {
-      s += '<rect x="-0.85" y="-0.24" width="1.7" height="0.48" rx="0.1" fill="' + rf + '" stroke="' + rs + '" stroke-width="0.06"/>';
+    function el(tag, attrs, txt){
+      const n = document.createElementNS(NS, tag);
+      for(const k in attrs) n.setAttribute(k, attrs[k]);
+      if(txt !== undefined) n.textContent = txt;
+      return n;
     }
-
-    if (st.labels) {
-      s += '<g transform="rotate(' + (-rot) + ')">';
-      s += '<rect x="-0.36" y="-0.36" width="0.72" height="0.72" rx="0.12" fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.3)" stroke-width="0.04"/>';
-      s += '<text x="0" y="0.22" fill="#f8fafc" font-size="0.55" font-weight="bold" text-anchor="middle">' + t.id + '</text>';
-      s += '</g>';
+    function svgPt(cx, cy){
+      const p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+      const c = svg.getScreenCTM();
+      if(!c) return {x:15, y:11};
+      const r = p.matrixTransform(c.inverse());
+      return {x:r.x, y:r.y};
     }
-    s += '</g>';
-    return s;
-  }
+    function setVB(){ svg.setAttribute('viewBox', vb.x+' '+vb.y+' '+vb.w+' '+vb.h); }
 
-  function render(){
-    var m = MAPS[st.mapId] || MAPS[1];
-    var out = '<svg viewBox="' + vb.x + ' ' + vb.y + ' ' + vb.w + ' ' + vb.h + '" preserveAspectRatio="xMidYMid meet">';
-    out += '<rect x="0" y="0" width="30" height="22" fill="#26231f"/>';
-
-    if(m.o === 'H'){
-      out += '<rect x="0" y="0" width="30" height="' + m.dz + '" fill="rgba(59,130,246,0.28)"/>';
-      out += '<rect x="0" y="' + (22 - m.dz) + '" width="30" height="' + m.dz + '" fill="rgba(249,115,22,0.28)"/>';
-    } else {
-      out += '<rect x="0" y="0" width="' + m.dz + '" height="22" fill="rgba(59,130,246,0.28)"/>';
-      out += '<rect x="' + (30 - m.dz) + '" y="0" width="' + m.dz + '" height="22" fill="rgba(249,115,22,0.28)"/>';
-    }
-
-    if(st.grid){
-      for(var x=1; x<30; x++) out += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="22" stroke="rgba(255,255,255,0.10)" stroke-width="0.04"/>';
-      for(var y=1; y<22; y++) out += '<line x1="0" y1="' + y + '" x2="30" y2="' + y + '" stroke="rgba(255,255,255,0.10)" stroke-width="0.04"/>';
-    }
-
-    out += '<line x1="15" y1="0" x2="15" y2="22" stroke="rgba(255,255,255,0.35)" stroke-width="0.06" stroke-dasharray="0.3,0.3"/>';
-    out += '<line x1="0" y1="11" x2="30" y2="11" stroke="rgba(255,255,255,0.35)" stroke-width="0.06" stroke-dasharray="0.3,0.3"/>';
-
-    for(var i=0; i<m.ter.length; i++) out += terrainMarkup(m.ter[i]);
-
-    for(var j=0; j<m.obj.length; j++){
-      var o = m.obj[j];
-      out += '<circle cx="' + o.x + '" cy="' + o.y + '" r="' + CTRL_R + '" fill="rgba(239,68,68,0.14)" stroke="rgba(239,68,68,0.75)" stroke-width="0.06" stroke-dasharray="0.2,0.2"/>';
-      out += '<circle cx="' + o.x + '" cy="' + o.y + '" r="' + OBJ_R + '" fill="#dc2626" stroke="#fecaca" stroke-width="0.08"/>';
-      out += '<text x="' + o.x + '" y="' + (o.y + 0.20) + '" fill="#fff" font-size="0.55" font-weight="bold" text-anchor="middle">O' + (j+1) + '</text>';
-    }
-
-    for(var k=0; k<st.items.length; k++){
-      var it = st.items[k];
-      var isS = it.id === selId;
-      out += '<g transform="translate(' + it.x + ',' + it.y + ') rotate(' + (it.rot||0) + ')">';
-      if(it.kind === 'bar'){
-        out += '<rect x="-1" y="-0.18" width="2" height="0.36" fill="#d97706" stroke="' + (isS?'#38bdf8':'#fef3c7') + '" stroke-width="' + (isS?0.12:0.06) + '"/>';
-      } else {
-        var r = (it.mm/25.4)/2;
-        out += '<circle cx="0" cy="0" r="' + r + '" fill="' + (it.team==='blue'?'#2563eb':'#ea580c') + '" stroke="' + (isS?'#38bdf8':'#fff') + '" stroke-width="' + (isS?0.12:0.06) + '"/>';
-        out += '<line x1="0" y1="' + (-r) + '" x2="0" y2="' + (-r+0.22) + '" stroke="#fef08a" stroke-width="0.12"/>';
-        out += '<circle cx="' + (r*0.72) + '" cy="' + (-r*0.72) + '" r="0.18" fill="' + (it.ord==='Engage'?'#ef4444':'#94a3b8') + '"/>';
-        out += '<text x="0" y="0.18" fill="#fff" font-size="0.5" font-weight="bold" text-anchor="middle">' + it.lbl + '</text>';
+    function render(){
+      const m = MAPS[st.mapId] || MAPS[1];
+      svg.innerHTML = '';
+      svg.appendChild(el('rect',{x:0,y:0,width:30,height:22,fill:'#27231f'}));
+      if(m.o==='H'){
+        svg.appendChild(el('rect',{x:0,y:0,width:30,height:m.dz,fill:'rgba(59,130,246,0.28)'}));
+        svg.appendChild(el('rect',{x:0,y:22-m.dz,width:30,height:m.dz,fill:'rgba(249,115,22,0.28)'}));
+      }else{
+        svg.appendChild(el('rect',{x:0,y:0,width:m.dz,height:22,fill:'rgba(59,130,246,0.28)'}));
+        svg.appendChild(el('rect',{x:30-m.dz,y:0,width:m.dz,height:22,fill:'rgba(249,115,22,0.28)'}));
       }
-      if(isS){
-        out += '<line x1="0" y1="0" x2="0" y2="-1.35" stroke="#38bdf8" stroke-width="0.08"/>';
-        out += '<circle cx="0" cy="-1.35" r="0.35" fill="#38bdf8" stroke="#0f172a" stroke-width="0.08"/>';
+      if(st.grid){
+        for(let x=1;x<30;x++) svg.appendChild(el('line',{x1:x,y1:0,x2:x,y2:22,stroke:'rgba(255,255,255,0.12)','stroke-width':0.04}));
+        for(let y=1;y<22;y++) svg.appendChild(el('line',{x1:0,y1:y,x2:30,y2:y,stroke:'rgba(255,255,255,0.12)','stroke-width':0.04}));
       }
-      out += '</g>';
-    }
+      svg.appendChild(el('line',{x1:15,y1:0,x2:15,y2:22,stroke:'rgba(255,255,255,0.35)','stroke-width':0.06,'stroke-dasharray':'0.3,0.3'}));
+      svg.appendChild(el('line',{x1:0,y1:11,x2:30,y2:11,stroke:'rgba(255,255,255,0.35)','stroke-width':0.06,'stroke-dasharray':'0.3,0.3'}));
 
-    if(rPts){
-      out += '<line x1="' + rPts.x1 + '" y1="' + rPts.y1 + '" x2="' + rPts.x2 + '" y2="' + rPts.y2 + '" stroke="#38bdf8" stroke-width="0.12"/>';
-      out += '<circle cx="' + rPts.x1 + '" cy="' + rPts.y1 + '" r="0.22" fill="#38bdf8"/>';
-      out += '<circle cx="' + rPts.x2 + '" cy="' + rPts.y2 + '" r="0.22" fill="#38bdf8"/>';
-    }
+      m.ter.forEach(t=>{
+        const g = el('g',{transform:'translate('+t.x+','+t.y+') rotate('+(t.r||0)+')'});
+        if(t.t==='b'){
+          g.appendChild(el('polygon',{points:'-2.5,1.8 -2.5,-0.5 -1.3,-1.8 1.3,-1.8 2.5,-0.5 2.5,1.8 1.4,1.8 1.4,1.3 -1.4,1.3 -1.4,1.8',fill:'#374151',stroke:'#0f172a','stroke-width':0.42}));
+        }else if(t.t==='r'){
+          g.appendChild(el('polygon',{points:'-2.2,-2.8 0.2,-2.8 0.2,-1.2 1.2,-0.5 1.2,1.2 2.4,1.2 2.4,2.6 -2.2,2.6',fill:'rgba(100,116,139,0.55)',stroke:'#94a3b8','stroke-width':0.08}));
+          g.appendChild(el('path',{d:'M -2.2,-3.1 L -2.2,2.9 M -2.5,-2.7 L 0.4,-2.7 M -2.5,2.5 L 2.7,2.5 M 2.3,1.0 L 2.3,2.9',fill:'none',stroke:'#0f172a','stroke-width':0.48}));
+        }else if(t.t==='c'){
+          g.appendChild(el('path',{d:'M -2.4,0 L 1.8,0 M 1.0,-1.2 L 1.0,1.5',fill:'none',stroke:'#0f172a','stroke-width':0.45}));
+        }else if(t.t==='d'){
+          g.appendChild(el('path',{d:'M 0,-2.5 L 0,2.2 M -1.2,1.2 L 1.4,1.2',fill:'none',stroke:'#0f172a','stroke-width':0.45}));
+        }else if(t.t==='s'){
+          g.appendChild(el('rect',{x:-t.w/2,y:-t.h/2,width:t.w,height:t.h,rx:0.12,fill:'#64748b',stroke:'#cbd5e1','stroke-width':0.06}));
+        }else{
+          g.appendChild(el('rect',{x:-t.w/2,y:-t.h/2,width:t.w,height:t.h,rx:0.4,fill:'#4b5563',stroke:'#9ca3af','stroke-width':0.08}));
+        }
+        const lbl = el('text',{x:0,y:0.22,fill:'#f8fafc','font-size':0.58,'font-weight':'bold','text-anchor':'middle',transform:'rotate('+(-(t.r||0))+')'},t.id);
+        g.appendChild(lbl);
+        svg.appendChild(g);
+      });
 
-    out += '</svg>';
-    wrap.innerHTML = out;
-  }
+      m.obj.forEach((o,i)=>{
+        svg.appendChild(el('circle',{cx:o.x,cy:o.y,r:CTRL_R,fill:'rgba(234,179,8,0.16)',stroke:'rgba(234,179,8,0.85)','stroke-width':0.06,'stroke-dasharray':'0.2,0.2'}));
+        svg.appendChild(el('circle',{cx:o.x,cy:o.y,r:OBJ_R,fill:'#dc2626',stroke:'#fecaca','stroke-width':0.08}));
+        svg.appendChild(el('text',{x:o.x,y:o.y+0.22,fill:'#fff','font-size':0.6,'font-weight':'bold','text-anchor':'middle'},'O'+(i+1)));
+      });
 
-  function findItem(id){
-    for(var i=0; i<st.items.length; i++) if(st.items[i].id === id) return st.items[i];
-    return null;
-  }
+      st.items.forEach(it=>{
+        const isS = it.id===selId;
+        const g = el('g',{transform:'translate('+it.x+','+it.y+') rotate('+(it.rot||0)+')'});
+        if(it.kind==='bar'){
+          g.appendChild(el('rect',{x:-1,y:-0.18,width:2,height:0.36,fill:'#d97706',stroke:isS?'#38bdf8':'#fef3c7','stroke-width':isS?0.12:0.06}));
+        }else{
+          const r = (it.mm/25.4)/2;
+          g.appendChild(el('circle',{cx:0,cy:0,r:r,fill:it.team==='blue'?'#2563eb':'#ea580c',stroke:isS?'#38bdf8':'#fff','stroke-width':isS?0.12:0.06}));
+          g.appendChild(el('line',{x1:0,y1:-r,x2:0,y2:-r+0.22,stroke:'#fef08a','stroke-width':0.12}));
+          g.appendChild(el('circle',{cx:r*0.72,cy:-r*0.72,r:0.18,fill:it.ord==='Engage'?'#ef4444':'#94a3b8'}));
+          g.appendChild(el('text',{x:0,y:0.18,fill:'#fff','font-size':0.5,'font-weight':'bold','text-anchor':'middle'},it.lbl));
+        }
+        if(isS){
+          g.appendChild(el('line',{x1:0,y1:0,x2:0,y2:-1.35,stroke:'#38bdf8','stroke-width':0.08}));
+          g.appendChild(el('circle',{cx:0,cy:-1.35,r:0.35,fill:'#38bdf8',stroke:'#0f172a','stroke-width':0.08}));
+        }
+        svg.appendChild(g);
+      });
 
-  function updSel(){
-    var p = document.getElementById('selPanel');
-    var it = findItem(selId);
-    if(!it){ p.style.display='none'; return; }
-    p.style.display='flex';
-    var d = Math.round(((it.rot||0)%360+360)%360);
-    document.getElementById('rSlide').value = d;
-    document.getElementById('rLbl').textContent = d;
-    var ob = document.getElementById('tOrder');
-    if(it.kind==='base'){ ob.style.display='inline-block'; ob.textContent=it.ord; }
-    else ob.style.display='none';
-  }
-
-  function setRot(d){
-    var it = findItem(selId);
-    if(!it) return;
-    it.rot = ((d%360)+360)%360;
-    updSel(); render();
-  }
-
-  mapSel.onchange = function(){ st.mapId = parseInt(mapSel.value,10)||1; render(); };
-
-  wrap.addEventListener('pointerdown', function(e){
-    var pt = svgPt(e.clientX, e.clientY);
-    if(rMode){ mode='ruler'; rPts={x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y}; updRuler(); render(); return; }
-    var sel = findItem(selId);
-    if(sel){
-      var rad = (sel.rot||0)*Math.PI/180;
-      var hx = sel.x + Math.sin(rad)*1.35, hy = sel.y - Math.cos(rad)*1.35;
-      if(Math.hypot(pt.x-hx, pt.y-hy)<=0.9){ mode='rot'; return; }
-    }
-    for(var i=st.items.length-1; i>=0; i--){
-      var it = st.items[i];
-      var hr = it.kind==='bar' ? 1.2 : Math.max(0.85, (it.mm/25.4)/2 + 0.35);
-      if(Math.hypot(pt.x-it.x, pt.y-it.y)<=hr){
-        selId=it.id; mode='item'; start={x:pt.x-it.x,y:pt.y-it.y}; updSel(); render(); return;
+      if(rPts){
+        svg.appendChild(el('line',{x1:rPts.x1,y1:rPts.y1,x2:rPts.x2,y2:rPts.y2,stroke:'#38bdf8','stroke-width':0.12}));
+        svg.appendChild(el('circle',{cx:rPts.x1,cy:rPts.y1,r:0.22,fill:'#38bdf8'}));
+        svg.appendChild(el('circle',{cx:rPts.x2,cy:rPts.y2,r:0.22,fill:'#38bdf8'}));
       }
     }
-    selId=null; updSel(); render(); mode='pan'; start={x:pt.x,y:pt.y};
-  });
 
-  wrap.addEventListener('pointermove', function(e){
-    if(!mode) return;
-    var pt = svgPt(e.clientX, e.clientY);
-    if(mode==='ruler' && rPts){ rPts.x2=pt.x; rPts.y2=pt.y; updRuler(); render(); }
-    else if(mode==='rot'){
-      var sel = findItem(selId);
-      if(sel) setRot(Math.atan2(pt.x-sel.x, -(pt.y-sel.y))*180/Math.PI);
-    } else if(mode==='item'){
-      var sel = findItem(selId);
-      if(sel){ sel.x=Math.max(0.3,Math.min(29.7,pt.x-start.x)); sel.y=Math.max(0.3,Math.min(21.7,pt.y-start.y)); render(); }
-    } else if(mode==='pan'){
-      vb.x -= (pt.x-start.x); vb.y -= (pt.y-start.y); render();
+    function updSel(){
+      const p = document.getElementById('selPanel');
+      const it = st.items.find(i=>i.id===selId);
+      if(!it){p.style.display='none';return;}
+      p.style.display='flex';
+      const d = Math.round(((it.rot||0)%360+360)%360);
+      document.getElementById('rSlide').value = d;
+      document.getElementById('rLbl').textContent = d+'°';
+      const ob = document.getElementById('tOrder');
+      if(it.kind==='base'){ob.style.display='inline-block';ob.textContent=it.ord;}
+      else ob.style.display='none';
     }
-  });
-  wrap.addEventListener('pointe
+    function setRot(d){
+      const it = st.items.find(i=>i.id===selId);
+      if(!it) return;
+      it.rot = ((d%360)+360)%360;
+      updSel(); render();
+    }
+
+    mapSel.onchange = function(){ st.mapId = parseInt(mapSel.value,10)||1; render(); };
+
+    svg.addEventListener('pointerdown', function(e){
+      const pt = svgPt(e.clientX, e.clientY);
+      if(rMode){ mode='ruler'; rPts={x1:pt.x,y1:pt.y,x2:pt.x,y2:pt.y}; updRuler(); render(); return; }
+      const sel = st.items.find(i=>i.id===selId);
+      if(sel){
+        const rad = (sel.rot||0)*Math.PI/180;
+        const hx = sel.x + Math.sin(rad)*1.35, hy = sel.y - Math.cos(rad)*1.35;
+        if(Math.hypot(pt.x-hx, pt.y-hy)<=0.9){ mode='rot'; return; }
+      }
+      for(let i=st.items.length-1;i>=0;i--){
+        const it = st.items[i];
+        const hr = it.kind==='bar' ? 1.2 : Math.max(0.85, (it.mm/25.4)/2 + 0.35);
+        if(Math.hypot(pt.x-it.x, pt.y-it.y)<=hr){
+          selId=it.id; mode='item'; start={x:pt.x-it.x,y:pt.y-it.y}; updSel(); render(); return;
+        }
+      }
+      selId=null; updSel(); render(); mode='pan'; start={x:pt.x,y:pt.y};
+    });
+
+    svg.addEventListener('pointermove', function(e){
+      if(!mode) return;
+      const pt = svgPt(e.clientX, e.clientY);
+      if(mode==='ruler' && rPts){ rPts.x2=pt.x; rPts.y2=pt.y; updRuler(); render(); }
+      else if(mode==='rot'){
+        const sel = st.items.find(i=>i.id===selId);
+        if(sel) setRot(Math.atan2(pt.x-sel.x, -(pt.y-sel.y))*180/Math.PI);
+      }else if(mode==='item'){
+        const sel = st.items.find(i=>i.id===selId);
+        if(sel){ sel.x=Math.max(0.3,Math.min(29.7,pt.x-start.x)); sel.y=Math.max(0.3,Math.min(21.7,pt.y-start.y)); render(); }
+      }else if(mode==='pan'){
+        vb.x -= (pt.x-start.x); vb.y -= (pt.y-start.y); setVB();
+      }
+    });
+    svg.addEventListener('pointerup', function(){ mode=null; });
+    svg.addEventListener('pointercancel', function(){ mode=null; });
+
+    function updRuler(){
+      const b = document.getElementById('rulerBadge');
+      if(!rPts){b.style.display='none';return;}
+      b.style.display='block';
+      b.textContent='Distanza: '+Math.hypot(rPts.x2-rPts.x1,rPts.y2-rPts.y1).toFixed(1)+' in';
+    }
+
+    document.getElementById('zoomIn').onclick = function(){
+      const cx=vb.x+vb.w/2, cy=vb.y+vb.h/2; vb.w*=0.8; vb.h*=0.8; vb.x=cx-vb.w/2; vb.y=cy-vb.h/2; setVB();
+    };
+    document.getElementById('zoomOut').onclick = function(){
+      const cx=vb.x+vb.w/2, cy=vb.y+vb.h/2; vb.w=Math.min(30,vb.w*1.25); vb.h=Math.min(22,vb.h*1.25);
+      vb.x=Math.max(0,Math.min(30-vb.w,cx-vb.w/2)); vb.y=Math.max(0,Math.min(22-vb.h,cy-vb.h/2)); setVB();
+    };
+    document.getElementById('resetView').onclick = function(){ vb={x:0,y:0,w:30,h:22}; setVB(); };
+    document.getElementById('toggleGrid').onclick = function(e){ st.grid=!st.grid; e.target.classList.toggle('active',st.grid); render(); };
+    document.getElementById('toggleRuler').onclick = function(e){ rMode=!rMode; e.target.classList.toggle('active',rMode); if(!rMode){rPts=null;updRuler();render();} };
+    document.getElementById('addBase').onclick = function(){
+      const team = document.getElementById('teamSel').value;
+      const mm = parseFloat(document.getElementById('baseSel').value);
+      const id = Date.now()+Math.random();
+      st.items.push({id:id,kind:'base',team:team,mm:mm,lbl:(team==='blue'?'B':'O')+cnt[team]++,ord:'Conceal',x:15,y:team==='blue'?2:20,rot:team==='blue'?180:0});
+      selId=id; updSel(); render();
+    };
+    document.getElementById('addBar').onclick = function(){
+      const id = Date.now()+Math.random();
+      st.items.push({id:id,kind:'bar',x:15,y:11,rot:0});
+      selId=id; updSel(); render();
+    };
+    document.getElementById('rM15').onclick = function(){ const it=st.items.find(i=>i.id===selId); if(it) setRot((it.rot||0)-15); };
+    document.getElementById('rP15').onclick = function(){ const it=st.items.find(i=>i.id===selId); if(it) setRot((it.rot||0)+15); };
+    document.getElementById('rP45').onclick = function(){ const it=st.items.find(i=>i.id===selId); if(it) setRot((it.rot||0)+45); };
+    document.getElementById('rSlide').oninput = function(e){ setRot(parseFloat(e.target.value)); };
+    document.getElementById('tOrder').onclick = function(){
+      const it=st.items.find(i=>i.id===selId);
+      if(it && it.kind==='base'){ it.ord = it.ord==='Conceal'?'Engage':'Conceal'; updSel(); render(); }
+    };
+    document.getEle
