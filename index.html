@@ -74,7 +74,8 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
 (function(){
   function initApp(){
     try {
-      var NS = 'http://www.' + 'w3.org/2000/svg';
+      var svg = document.getElementById('board');
+      var NS = svg.namespaceURI;
       var OBJ_R = (40/25.4)/2;
       var CTRL_R = OBJ_R + 1.0;
 
@@ -211,7 +212,6 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
       var vb = {x:0, y:0, w:30, h:22};
       var selId = null, mode = null, start = {x:0,y:0}, rMode = false, rPts = null;
       var cnt = {blue:1, orange:1};
-      var svg = document.getElementById('board');
       var mapSel = document.getElementById('mapSelect');
 
       function el(tag, attrs, txt){
@@ -395,4 +395,4 @@ input[type=range]{flex:1;min-width:55px;accent-color:#f97316}
         updSel(); render();
       }
 
-      mapSel.onchange = function(){ 
+      mapSel.onchange = function(){ st.mapId = parseI
