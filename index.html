@@ -25,7 +25,7 @@ canvas#board { background:#27231f; border:2px solid #94a3b8; border-radius:4px; 
 .orange { background:#ea580c; border-color:#f97316 }
 .danger { background:#991b1b; border-color:#ef4444 }
 #selPanel { display:none; background:#0f172a; border:1px solid #38bdf8; border-radius:8px; padding:6px 8px; align-items:center; justify-content:space-between; gap:5px }
-input[type=range] { flex:1; min-width:55px; accent-color:#f97316 }
+.rng { flex:1; min-width:55px; accent-color:#f97316 }
 </style>
 </head>
 <body>
@@ -56,7 +56,7 @@ input[type=range] { flex:1; min-width:55px; accent-color:#f97316 }
     <button type="button" id="rM15">-15</button>
     <button type="button" id="rP15">+15</button>
     <button type="button" id="rP45">+45</button>
-    <input type="range" id="rSlide" min="0" max="360" value="0">
+    <input type="range" class="rng" id="rSlide" min="0" max="360" value="0">
     <span id="rLbl" style="font-size:11px;min-width:28px;text-align:right">0</span>
     <button type="button" id="tOrder" style="display:none">Conceal</button>
     <button type="button" class="danger" id="delIt">X</button>
@@ -94,7 +94,7 @@ function mkMap(o, dz, objs, ters) {
 }
 
 var MAPS = new Object();
-MAPS[1] = mkMap('H', 3,
+MAPS.m1 = mkMap('H', 3,
   new Array(mkObj(10.5,14.5), mkObj(15,9), mkObj(24.5,11)),
   new Array(
     mkTer('A','b',24,5,5.2,3.6,180), mkTer('A','b',22,18,5.2,3.6,0),
@@ -107,7 +107,7 @@ MAPS[1] = mkMap('H', 3,
     mkTer('M','s',28.5,18,1.8,0.5,0)
   )
 );
-MAPS[2] = mkMap('H', 3,
+MAPS.m2 = mkMap('H', 3,
   new Array(mkObj(8,13.5), mkObj(13.5,11), mkObj(25,9.5)),
   new Array(
     mkTer('A','b',6,5,5.2,3.6,180), mkTer('A','b',10,18,5.2,3.6,0),
@@ -120,7 +120,7 @@ MAPS[2] = mkMap('H', 3,
     mkTer('M','s',4.5,16,1.8,0.5,0)
   )
 );
-MAPS[3] = mkMap('H', 3,
+MAPS.m3 = mkMap('H', 3,
   new Array(mkObj(9.5,14), mkObj(14.5,8.5), mkObj(21.5,11)),
   new Array(
     mkTer('A','b',24,5,5.2,3.6,180), mkTer('A','b',24.5,17,5.2,3.6,0),
@@ -133,7 +133,7 @@ MAPS[3] = mkMap('H', 3,
     mkTer('M','s',11.5,11.5,1.8,0.5,0)
   )
 );
-MAPS[4] = mkMap('V', 4,
+MAPS.m4 = mkMap('V', 4,
   new Array(mkObj(11.5,4.5), mkObj(18.5,9.5), mkObj(15,14.5)),
   new Array(
     mkTer('A','b',11.5,7.5,5.2,3.6,90), mkTer('A','b',18,13,5.2,3.6,-90),
@@ -146,7 +146,7 @@ MAPS[4] = mkMap('V', 4,
     mkTer('M','s',15.5,2.5,1.8,0.5,90)
   )
 );
-MAPS[5] = mkMap('V', 4,
+MAPS.m5 = mkMap('V', 4,
   new Array(mkObj(11,5.5), mkObj(19,6), mkObj(15,14.5)),
   new Array(
     mkTer('A','b',11,15,5.2,3.6,35), mkTer('A','b',18.5,12,5.2,3.6,-90),
@@ -159,7 +159,7 @@ MAPS[5] = mkMap('V', 4,
     mkTer('M','s',25,10.5,1.8,0.5,90)
   )
 );
-MAPS[6] = mkMap('V', 4,
+MAPS.m6 = mkMap('V', 4,
   new Array(mkObj(15,5), mkObj(10.5,15.5), mkObj(19,16)),
   new Array(
     mkTer('A','b',6.5,14,5.2,3.6,90), mkTer('A','b',23,14,5.2,3.6,-90),
@@ -180,6 +180,15 @@ var selId = null, mode = null, startX = 0, startY = 0;
 var rMode = false, rX1 = 0, rY1 = 0, rX2 = 0, rY2 = 0, hasRuler = false;
 var cntBlue = 1, cntOrange = 1;
 var cssW = 300, cssH = 220;
+
+function getMap(id) {
+  if (id === 2) return MAPS.m2;
+  if (id === 3) return MAPS.m3;
+  if (id === 4) return MAPS.m4;
+  if (id === 5) return MAPS.m5;
+  if (id === 6) return MAPS.m6;
+  return MAPS.m1;
+}
 
 function resize() {
   var rect = vp.getBoundingClientRect();
@@ -209,14 +218,15 @@ function boardPt(cx, cy) {
 }
 
 function findItem(id) {
-  for (var i = 0; i < items.length; i++) {
-    if (items[i].id === id) return items[i];
-  }
-  return null;
+  var found = null;
+  items.forEach(function(it) {
+    if (it.id === id) found = it;
+  });
+  return found;
 }
 
 function render() {
-  var m = MAPS[mapId] || MAPS[1];
+  var m = getMap(mapId);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, cv.width, cv.height);
 
@@ -258,8 +268,7 @@ function render() {
   ctx.stroke();
   ctx.restore();
 
-  for (var i = 0; i < m.ter.length; i++) {
-    var item = m.ter[i];
+  m.ter.forEach(function(item) {
     var rad = (item.r || 0) * Math.PI / 180;
     ctx.save();
     ctx.translate(item.x, item.y);
@@ -327,10 +336,9 @@ function render() {
     ctx.textBaseline = 'middle';
     ctx.fillText(item.id, 0, 0);
     ctx.restore();
-  }
+  });
 
-  for (var j = 0; j < m.obj.length; j++) {
-    var pt = m.obj[j];
+  m.obj.forEach(function(pt, j) {
     ctx.save();
     ctx.fillStyle = 'rgba(234,179,8,0.16)';
     ctx.strokeStyle = 'rgba(234,179,8,0.85)';
@@ -354,10 +362,9 @@ function render() {
     ctx.textBaseline = 'middle';
     ctx.fillText('O' + (j + 1), pt.x, pt.y);
     ctx.restore();
-  }
+  });
 
-  for (var k = 0; k < items.length; k++) {
-    var it = items[k];
+  items.forEach(function(it) {
     var isS = it.id === selId;
     ctx.save();
     ctx.translate(it.x, it.y);
@@ -410,7 +417,7 @@ function render() {
       ctx.fill(); ctx.stroke();
     }
     ctx.restore();
-  }
+  });
 
   if (hasRuler) {
     ctx.save();
@@ -469,14 +476,15 @@ cv.addEventListener('pointerdown', function(e) {
     var hy = sel.y - Math.cos(rad) * 1.35;
     if (Math.hypot(pt.x - hx, pt.y - hy) <= 0.9) { mode = 'rot'; return; }
   }
-  for (var i = items.length - 1; i >= 0; i--) {
-    var it = items[i];
+  var hit = null;
+  items.forEach(function(it) {
     var hr = it.kind === 'bar' ? 1.2 : Math.max(0.85, (it.mm / 25.4) / 2 + 0.35);
-    if (Math.hypot(pt.x - it.x, pt.y - it.y) <= hr) {
-      selId = it.id; mode = 'item';
-      startX = pt.x - it.x; startY = pt.y - it.y;
-      updSel(); render(); return;
-    }
+    if (Math.hypot(pt.x - it.x, pt.y - it.y) <= hr) hit = it;
+  });
+  if (hit) {
+    selId = hit.id; mode = 'item';
+    startX = pt.x - hit.x; startY = pt.y - hit.y;
+    updSel(); render(); return;
   }
   selId = null; updSel(); render();
   mode = 'pan'; startX = pt.x; startY = pt.y;
@@ -519,7 +527,4 @@ document.getElementById('resetView').onclick = function() { vbX = 0; vbY = 0; vb
 document.getElementById('toggleGrid').onclick = function(e) { showGrid = !showGrid; e.target.classList.toggle('active', showGrid); render(); };
 document.getElementById('toggleRuler').onclick = function(e) {
   rMode = !rMode; e.target.classList.toggle('active', rMode);
-  if (!rMode) { hasRuler = false; updRuler(); render(); }
-};
-document.getElementById('addBase').onclick = function() {
-  var team = document.get
+  if (!rMode) { hasRuler = false; updRuler(); rende
