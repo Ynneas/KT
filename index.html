@@ -12,11 +12,15 @@ header { background:#1e293b; border-bottom:1px solid #334155; padding:8px 10px; 
 select, button { background:#334155; color:#f8fafc; border:1px solid #475569; padding:7px 10px; border-radius:8px; font-size:12px; font-weight:600 }
 select { background:#0f172a }
 #viewport { flex:1; position:relative; width:100%; min-height:180px; background:#090d16; touch-action:none; display:flex; align-items:center; justify-content:center; padding:8px; overflow:hidden }
-#board { width:320px; height:235px; background:#26221e; border:2px solid #94a3b8; border-radius:4px; display:block; flex-shrink:0 }
+#stage { position:relative; width:320px; height:235px; background:#26221e; border:2px solid #94a3b8; border-radius:4px; overflow:hidden; flex-shrink:0 }
+#bgWrap { position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:0 0; pointer-events:none }
+#bgImg { width:100%; height:100%; display:block; object-fit:fill }
+#board { position:absolute; left:0; top:0; width:100%; height:100%; display:block }
+#statusMsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; font-size:12px; color:#94a3b8; pointer-events:none }
 .tools { position:absolute; top:10px; right:10px; display:flex; flex-direction:column; gap:6px; z-index:10 }
 .tools button { width:36px; height:36px; padding:0; font-size:14px; background:rgba(30,41,59,0.92) }
 .tools button.active { background:#0284c7; border-color:#38bdf8 }
-#rulerBadge { position:absolute; top:10px; left:10px; background:rgba(15,23,42,0.95); border:1px solid #38bdf8; color:#38bdf8; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:700; display:none }
+#rulerBadge { position:absolute; top:10px; left:10px; background:rgba(15,23,42,0.95); border:1px solid #38bdf8; color:#38bdf8; padding:6px 10px; border-radius:8px; font-size:13px; font-weight:700; display:none; z-index:10 }
 .bottom { background:#1e293b; border-top:1px solid #334155; padding:8px 10px 12px; display:flex; flex-direction:column; gap:8px; flex-shrink:0 }
 .row { display:flex; align-items:center; gap:6px; overflow-x:auto }
 .primary { background:#2563eb; border-color:#3b82f6 }
@@ -39,7 +43,11 @@ select { background:#0f172a }
   </select>
 </header>
 <div id="viewport">
-  <svg id="board" viewBox="0 0 30 22" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="stage">
+    <div id="statusMsg">Caricamento mappa...</div>
+    <div id="bgWrap"><img id="bgImg" alt=""></div>
+    <svg id="board" viewBox="0 0 30 22" preserveAspectRatio="none"></svg>
+  </div>
   <div id="rulerBadge">Distanza: 0.0 in</div>
   <div class="tools">
     <button type="button" id="zoomIn">+</button>
@@ -69,15 +77,20 @@ select { background:#0f172a }
 </div>
 <script>
 var vp = document.getElementById('viewport');
+var stage = document.getElementById('stage');
+var bgWrap = document.getElementById('bgWrap');
+var bgImg = document.getElementById('bgImg');
+var statusMsg = document.getElementById('statusMsg');
 var svg = document.getElementById('board');
 var NS = svg.namespaceURI;
-var XLINK = 'http://w3.org';
 
 var mapId = 1, showGrid = false, items = new Array();
 var vbX = 0, vbY = 0, vbW = 30, vbH = 22;
 var selId = null, mode = null, startX = 0, startY = 0;
 var rMode = false, rPts = null, cntBlue = 1, cntOrange = 1;
 var mapSel = document.getElementById('mapSelect');
+var tryList = new Array();
+var tryIdx = 0;
 
 function fitBoard() {
   var w = Math.max(240, vp.clientWidth - 16);
@@ -87,13 +100,43 @@ function fitBoard() {
   } else {
     h = Math.round(w * (22 / 30));
   }
-  svg.style.width = w + 'px';
-  svg.style.height = h + 'px';
+  stage.style.width = w + 'px';
+  stage.style.height = h + 'px';
 }
 
-function getImgUrl(id) {
-  return './Armageddon_0' + id + '%7E2.png';
+function loadMapImg(id) {
+  var n = '0' + id;
+  tryList = new Array(
+    'Armageddon_' + n + '~2.png',
+    'armageddon_' + n + '~2.png',
+    'Armageddon_' + n + '%7E2.png',
+    'Armageddon_' + n + '~2.PNG',
+    'Armageddon_' + n + '~2.jpg',
+    'Armageddon_' + n + '.png',
+    'images/Armageddon_' + n + '~2.png',
+    'img/Armageddon_' + n + '~2.png'
+  );
+  tryIdx = 0;
+  bgImg.style.display = 'none';
+  statusMsg.style.display = 'flex';
+  statusMsg.textContent = 'Caricamento: ' + tryList.at(0);
+  bgImg.src = tryList.at(0);
 }
+
+bgImg.onload = function() {
+  bgImg.style.display = 'block';
+  statusMsg.style.display = 'none';
+};
+
+bgImg.onerror = function() {
+  tryIdx++;
+  if (tryIdx < tryList.length) {
+    bgImg.src = tryList.at(tryIdx);
+  } else {
+    statusMsg.style.display = 'flex';
+    statusMsg.textContent = 'File non trovato: Armageddon_0' + mapId + '~2.png (verifica nome e cartella su GitHub)';
+  }
+};
 
 function addEl(parent, tag, pairs, txt) {
   var n = document.createElementNS(NS, tag);
@@ -114,21 +157,21 @@ function svgPt(cx, cy) {
   return {x:r.x, y:r.y};
 }
 
-function setVB() { svg.setAttribute('viewBox', vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH); }
+function setVB() {
+  svg.setAttribute('viewBox', vbX + ' ' + vbY + ' ' + vbW + ' ' + vbH);
+  var sx = 30 / vbW;
+  var sy = 22 / vbH;
+  var tx = -(vbX / 30) * 100;
+  var ty = -(vbY / 22) * 100;
+  bgWrap.style.transform = 'scale(' + sx + ',' + sy + ') translate(' + tx + '%,' + ty + '%)';
+}
 
 function render() {
   svg.innerHTML = '';
-  addEl(svg, 'rect', 'x=0;y=0;width=30;height=22;fill=#26221e');
-  addEl(svg, 'text', 'x=15;y=11;fill=#94a3b8;font-size=0.9;text-anchor=middle', 'Caricamento: Armageddon_0' + mapId + '~2.png');
-
-  var img = addEl(svg, 'image', 'x=0;y=0;width=30;height=22;preserveAspectRatio=none');
-  var url = getImgUrl(mapId);
-  img.setAttribute('href', url);
-  img.setAttributeNS(XLINK, 'xlink:href', url);
 
   if (showGrid) {
-    for (var x = 1; x < 30; x++) addEl(svg, 'line', 'x1=' + x + ';y1=0;x2=' + x + ';y2=22;stroke=rgba(56,189,248,0.35);stroke-width=0.05');
-    for (var y = 1; y < 22; y++) addEl(svg, 'line', 'x1=0;y1=' + y + ';x2=30;y2=' + y + ';stroke=rgba(56,189,248,0.35);stroke-width=0.05');
+    for (var x = 1; x < 30; x++) addEl(svg, 'line', 'x1=' + x + ';y1=0;x2=' + x + ';y2=22;stroke=rgba(56,189,248,0.45);stroke-width=0.05');
+    for (var y = 1; y < 22; y++) addEl(svg, 'line', 'x1=0;y1=' + y + ';x2=30;y2=' + y + ';stroke=rgba(56,189,248,0.45);stroke-width=0.05');
   }
 
   items.forEach(function(it) {
@@ -188,7 +231,7 @@ function updRuler() {
   b.textContent = 'Distanza: ' + Math.hypot(rPts.x2 - rPts.x1, rPts.y2 - rPts.y1).toFixed(1) + ' in';
 }
 
-mapSel.onchange = function() { mapId = parseInt(mapSel.value, 10) || 1; render(); };
+mapSel.onchange = function() { mapId = parseInt(mapSel.value, 10) || 1; loadMapImg(mapId); render(); };
 
 svg.addEventListener('pointerdown', function(e) {
   var pt = svgPt(e.clientX, e.clientY);
@@ -264,6 +307,7 @@ document.getElementById('clearAll').onclick = function() { items = new Array(); 
 
 window.addEventListener('resize', fitBoard);
 fitBoard();
+loadMapImg(1);
 render();
 </script>
 </body>
