@@ -1,250 +1,287 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kill Team Tactical Map Builder (30" × 22")</title>
-    <script src="https://tailwindcss.com"></script>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background-color: #0f172a; color: #e2e8f0; user-select: none; overflow-x: hidden; }
-        .board-container { width: 100%; max-width: 960px; aspect-ratio: 30 / 22; position: relative; background-color: #1e293b; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 0 2px #475569; overflow: hidden; touch-action: none; }
-        .board-grid { position: absolute; inset: 0; background-image: linear-gradient(to right, rgba(148, 163, 184, 0.2) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.2) 1px, transparent 1px); background-size: calc(100% / 30) calc(100% / 22); pointer-events: none; }
-        .center-line-v { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed rgba(248, 250, 252, 0.35); pointer-events: none; }
-        .center-line-h { position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid rgba(248, 250, 252, 0.2); pointer-events: none; }
-        .board-item { position: absolute; cursor: grab; transform-origin: center center; touch-action: none; }
-        .board-item:active { cursor: grabbing; }
-        .board-item.selected { filter: drop-shadow(0 0 6px #f59e0b); z-index: 60 !important; }
-        .board-item.selected .selection-ring { opacity: 1; }
-        .selection-ring { position: absolute; inset: -3px; border: 1.5px dashed #f59e0b; border-radius: 4px; opacity: 0; pointer-events: none; }
-        .terrain-badge { position: absolute; top: 50%; left: 50%; background: rgba(15, 23, 42, 0.88); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.7); font-weight: 700; font-size: 8.5px; line-height: 1; padding: 1.5px 3px; border-radius: 2px; pointer-events: none; }
-        .operative-base { border-radius: 9999px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.8); border: 1.5px solid #09090b; z-index: 40; }
-        .operative-base .selection-ring { border-radius: 9999px; inset: -3px; }
-        .ruler-active { cursor: crosshair !important; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kill Team Tactical Map Builder (30" × 22")</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#e2e8f0;user-select:none;min-height:100vh;display:flex;flex-direction:column}
+header{background:#111827;border-bottom:1px solid #1e293b;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:32px;height:32px;border-radius:6px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.5);color:#fbbf24;display:flex;align-items:center;justify-content:center;font-weight:700}
+h1{font-size:15px;letter-spacing:.5px;text-transform:uppercase;color:#f8fafc}
+.sub{font-size:11px;color:#94a3b8}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.preset-box{display:flex;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:6px;overflow:hidden}
+.preset-box span{padding:0 8px;font-size:11px;color:#94a3b8}
+select,button{font-family:inherit;font-size:12px;border:none;outline:none;cursor:pointer}
+select{background:#1e293b;color:#f8fafc;padding:6px 8px}
+.btn{padding:6px 10px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-weight:500}
+.btn:hover{background:#334155}
+.btn-primary{background:#0284c7;border-color:#0284c7;color:#fff;border-radius:0;padding:6px 12px;font-weight:600}
+.btn-primary:hover{background:#0ea5e9}
+.btn-active{background:rgba(245,158,11,.2);border-color:rgba(245,158,11,.6);color:#fcd34d}
+.btn-orange{background:rgba(154,52,18,.4);border-color:rgba(249,115,22,.5);color:#fdba74}
+.btn-emerald{background:rgba(6,78,59,.7);border-color:#10b981;color:#6ee7b7}
+.btn-danger{background:rgba(136,19,55,.6);border-color:#9f1239;color:#fecdd3}
+main{flex:1;display:flex;flex-wrap:wrap;overflow:hidden}
+aside{width:310px;background:#111827;border-right:1px solid #1e293b;display:flex;flex-direction:column}
+@media(max-width:900px){aside{width:100%;border-right:none;border-bottom:1px solid #1e293b}}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #1e293b}
+.tab-btn{padding:10px 4px;background:transparent;color:#94a3b8;font-size:11px;font-weight:700;text-transform:uppercase;border-bottom:2px solid transparent}
+.tab-btn.active{color:#fbbf24;border-bottom-color:#f59e0b;background:rgba(30,41,59,.5)}
+.tab-content{padding:10px;overflow-y:auto;max-height:calc(100vh - 110px)}
+.hidden{display:none!important}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.card{display:flex;flex-direction:column;align-items:center;padding:8px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;text-align:center}
+.card:hover{border-color:#f59e0b;background:#263349}
+.card-top{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.badge-id{background:#0f172a;color:#fbbf24;border:1px solid #475569;padding:1px 5px;border-radius:4px;font-size:10px;font-weight:700}
+.dim{font-size:10px;color:#94a3b8;font-family:monospace}
+.preview-box{width:48px;height:48px;display:flex;align-items:center;justify-content:center;margin:4px 0}
+.card-name{font-size:10px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+.section-title{font-size:11px;font-weight:700;text-transform:uppercase;color:#cbd5e1;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.action-row{width:100%;padding:10px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#f8fafc;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;text-align:left}
+.action-row:hover{border-color:#f59e0b}
+.team-switch{display:flex;background:#0f172a;padding:2px;border-radius:6px;border:1px solid #334155}
+.team-btn{padding:2px 8px;font-size:10px;font-weight:700;border-radius:4px;background:transparent;color:#94a3b8}
+.team-btn.blue{background:#0284c7;color:#fff}
+.team-btn.orange{background:#ea580c;color:#fff}
+.base-card{padding:8px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#f8fafc;display:flex;align-items:center;gap:8px;text-align:left}
+.base-card:hover{border-color:#38bdf8}
+.info-box{padding:10px;border-radius:8px;background:rgba(30,41,59,.6);border:1px solid #334155;font-size:11px;color:#94a3b8;line-height:1.4;margin-top:10px}
+.workspace{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;background:#020617;overflow:auto}
+.top-bar{width:100%;max-width:960px;margin-bottom:10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.inspector{padding:6px 12px;border-radius:8px;background:#111827;border:1px solid #334155;display:flex;flex-wrap:wrap;align-items:center;gap:8px;opacity:.4;pointer-events:none}
+.inspector.enabled{opacity:1;pointer-events:auto}
+.sel-title{font-size:12px;font-weight:700;color:#fbbf24}
+.angle-in{width:48px;padding:3px;font-size:12px;background:#1e293b;border:1px solid #475569;border-radius:4px;color:#fff;text-align:center}
+.ruler-box{padding:6px 12px;border-radius:8px;background:rgba(6,78,59,.9);border:1px solid #10b981;font-size:12px;color:#6ee7b7;font-family:monospace;display:flex;align-items:center;gap:8px}
+.board{width:100%;max-width:960px;aspect-ratio:30/22;position:relative;background:#1e293b;border:2px solid #475569;border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.75);overflow:hidden;touch-action:none}
+.grid{position:absolute;inset:0;background-image:linear-gradient(to right,rgba(148,163,184,.2) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.2) 1px,transparent 1px);background-size:calc(100%/30) calc(100%/22);pointer-events:none}
+.line-v{position:absolute;top:0;bottom:0;left:50%;border-left:2px dashed rgba(248,250,252,.35);pointer-events:none}
+.line-h{position:absolute;left:0;right:0;top:50%;border-top:1px solid rgba(248,250,252,.2);pointer-events:none}
+.layer{position:absolute;inset:0}
+.item{position:absolute;cursor:grab;transform-origin:center center;touch-action:none}
+.item:active{cursor:grabbing}
+.item.selected{filter:drop-shadow(0 0 6px #f59e0b);z-index:60!important}
+.ring{position:absolute;inset:-3px;border:1.5px dashed #f59e0b;border-radius:4px;opacity:0;pointer-events:none}
+.item.selected .ring{opacity:1}
+.t-badge{position:absolute;top:50%;left:50%;background:rgba(15,23,42,.9);color:#f8fafc;border:1px solid rgba(148,163,184,.7);font-weight:700;font-size:8.5px;line-height:1;padding:1.5px 3px;border-radius:2px;pointer-events:none}
+.op-base{border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 5px rgba(0,0,0,.8);border:1.5px solid #09090b;z-index:40;color:#09090b;font-weight:700;font-size:7px}
+.op-base .ring{border-radius:50%}
+.op-notch{width:4px;height:6px;background:#09090b;position:absolute;top:-2px;border-radius:2px}
+.obj-wrap{display:flex;align-items:center;justify-content:center;z-index:10}
+.obj-core{width:100%;height:100%;border-radius:50%;background:rgba(234,88,12,.92);border:2px solid #09090b;display:flex;align-items:center;justify-content:center;font-size:9px;position:relative;z-index:2}
+.obj-ring{position:absolute;border-radius:50%;border:1px dashed rgba(251,146,60,.85);background:rgba(249,115,22,.1);pointer-events:none;display:flex;align-items:flex-start;justify-content:center}
+.obj-tag{font-size:7.5px;font-family:monospace;color:#fdba74;background:rgba(2,6,23,.8);padding:0 3px;border-radius:2px;margin-top:-9px}
+.hints{margin-top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;font-size:11px;color:#94a3b8}
+.toast{position:fixed;bottom:16px;right:16px;background:#1e293b;border:1px solid #f59e0b;color:#f8fafc;padding:8px 14px;border-radius:6px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:99}
+</style>
 </head>
-<body class="min-h-screen flex flex-col">
-    <header class="bg-slate-900 border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400 font-bold text-base">KT</div>
-            <div>
-                <h1 class="text-base font-bold tracking-wider text-slate-100 uppercase">Kill Team Tactical Map Builder</h1>
-                <p class="text-[11px] text-slate-400">Tavolo 30" × 22" • Scala 1:1 (1" = 25.4mm)</p>
-            </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-            <div class="flex items-center bg-slate-800 border border-slate-700 rounded overflow-hidden">
-                <span class="px-2 text-[11px] text-slate-400 font-medium">Layout:</span>
-                <select id="select-preset" class="bg-slate-800 text-xs text-slate-100 py-1.5 pr-2 focus:outline-none cursor-pointer">
-                    <option value="empty">Mappa Vuota (30"×22")</option>
-                    <option value="armageddon_1" selected>Armageddon #1 (Laterale)</option>
-                    <option value="armageddon_2">Armageddon #2 (Lungo)</option>
-                    <option value="armageddon_3">Armageddon #3 (Lungo)</option>
-                    <option value="armageddon_4">Armageddon #4 (Laterale)</option>
-                    <option value="armageddon_5">Armageddon #5 (Lungo)</option>
-                    <option value="armageddon_6">Armageddon #6 (Laterale)</option>
-                </select>
-                <button id="btn-apply-preset" class="px-2.5 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">Carica</button>
-            </div>
-            <button id="btn-ruler" class="px-2.5 py-1.5 text-xs font-semibold rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-400 transition">📏 Righello: OFF</button>
-            <button id="btn-obj-range" class="px-2.5 py-1.5 text-xs font-medium rounded bg-orange-950/60 border border-orange-500/50 text-orange-300 transition">Controllo Obiettivi (1"): ON</button>
-            <button id="btn-toggle-zones" class="px-2.5 py-1.5 text-xs font-medium rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">Zone: ON</button>
-            <button id="btn-toggle-snap" class="px-2.5 py-1.5 text-xs font-medium rounded bg-amber-600/20 border border-amber-500/50 text-amber-300 transition">Snap: 0.25"</button>
-            <button id="btn-clear-board" class="px-2.5 py-1.5 text-xs font-medium rounded bg-rose-950/70 hover:bg-rose-900 border border-rose-800 text-rose-200 transition">Svuota</button>
-        </div>
-    </header>
-    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        <aside class="w-full lg:w-80 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col">
-            <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-semibold uppercase">
-                <button data-tab="terrain" class="tab-btn py-2.5 text-center border-b-2 border-amber-500 text-amber-400 bg-slate-800/50">Scenici (A-M)</button>
-                <button data-tab="tactical" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">Basette & Barricate</button>
-                <button data-tab="objectives" class="tab-btn py-2.5 text-center border-b-2 border-transparent text-slate-400 hover:text-slate-200">Obiettivi</button>
-            </div>
-            <div id="tab-terrain" class="tab-content p-2.5 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-2 gap-2 overflow-y-auto max-h-56 lg:max-h-[calc(100vh-110px)]"></div>
-            <div id="tab-tactical" class="tab-content hidden p-3 space-y-4 overflow-y-auto max-h-64 lg:max-h-[calc(100vh-110px)]">
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">Equipaggiamento / Barricate</h3>
-                    <button id="btn-add-barricade" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-amber-500 flex items-center justify-between transition">
-                        <div class="flex items-center gap-2.5">
-                            <div class="w-10 h-3 bg-amber-500/80 border border-amber-200"></div>
-                            <div class="text-left">
-                                <div class="text-xs font-semibold text-slate-100">Barricata Standard</div>
-                                <div class="text-[10px] text-slate-400">Larghezza 2" × Spessore 3mm</div>
-                            </div>
-                        </div>
-                        <span class="text-xs text-amber-400 font-bold">+ Aggiungi</span>
-                    </button>
-                </div>
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Basette Operativi</h3>
-                        <div class="flex items-center gap-1 bg-slate-800 p-0.5 rounded border border-slate-700">
-                            <button id="team-blue" class="px-2 py-0.5 text-[10px] font-bold rounded bg-sky-600 text-white">Team A</button>
-                            <button id="team-orange" class="px-2 py-0.5 text-[10px] font-bold rounded text-slate-400 hover:text-white">Team B</button>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2" id="bases-palette"></div>
-                </div>
-            </div>
-            <div id="tab-objectives" class="tab-content hidden p-3 space-y-3 overflow-y-auto max-h-64 lg:max-h-[calc(100vh-110px)]">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Segnalini Obiettivo (40mm + 1" Controllo)</h3>
-                <button id="btn-add-objective" class="w-full p-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 hover:border-orange-500 flex items-center justify-between transition">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-7 h-7 rounded-full bg-orange-600/30 border border-dashed border-orange-400 flex items-center justify-center"><div class="w-3 h-3 rounded-full bg-orange-500"></div></div>
-                        <div class="text-left">
-                            <div class="text-xs font-semibold text-slate-100">Nuovo Obiettivo</div>
-                            <div class="text-[10px] text-slate-400">Centro 40mm + raggio controllo 1"</div>
-                        </div>
-                    </div>
-                    <span class="text-xs text-orange-400 font-bold">+ Aggiungi</span>
-                </button>
-                <div class="p-2.5 rounded bg-slate-800/60 border border-slate-700 text-[11px] text-slate-300 space-y-1.5">
-                    <div class="font-semibold text-orange-300">Regola Controllo Obiettivi:</div>
-                    <p class="text-slate-400">Un operativo contende o controlla un segnalino obiettivo se la sua basetta si trova entro <b>1"</b> dal bordo del segnalino (40mm).</p>
-                </div>
-            </div>
-        </aside>
-        <section class="flex-1 flex flex-col items-center justify-center p-3 bg-slate-950 relative overflow-auto">
-            <div class="w-full max-w-[960px] mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div id="selection-toolbar" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 flex flex-wrap items-center gap-2.5 shadow transition-opacity duration-150 opacity-40 pointer-events-none">
-                    <span id="selected-label" class="text-xs font-bold text-amber-400 uppercase">Nessuna selezione</span>
-                    <div class="h-3.5 w-px bg-slate-700"></div>
-                    <div class="flex items-center gap-1">
-                        <button id="btn-rot-left" class="px-2 py-0.5 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">↺ -15°</button>
-                        <button id="btn-rot-90" class="px-2 py-0.5 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">↻ +90°</button>
-                        <button id="btn-rot-right" class="px-2 py-0.5 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200">↻ +15°</button>
-                    </div>
-                    <input id="input-angle" type="number" step="5" value="0" class="w-12 px-1 py-0.5 text-xs bg-slate-800 border border-slate-600 rounded text-center text-white">
-                    <button id="btn-duplicate" class="px-2 py-0.5 text-xs rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300">Duplica</button>
-                    <button id="btn-delete" class="px-2 py-0.5 text-xs rounded bg-rose-900/60 hover:bg-rose-800 border border-rose-700 text-rose-200">Elimina</button>
-                </div>
-                <div id="ruler-status" class="hidden px-3 py-1.5 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-xs text-emerald-300 font-mono flex items-center gap-2">
-                    <span>📏 <b id="ruler-distance">0.00"</b> (<span id="ruler-mm">0</span> mm)</span>
-                    <button id="btn-clear-ruler" class="text-[10px] underline text-emerald-200 hover:text-white">Reset</button>
-                </div>
-            </div>
-            <div id="board" class="board-container rounded">
-                <div id="zones-layer" class="absolute inset-0 pointer-events-none"></div>
-                <div class="board-grid"></div>
-                <div class="center-line-v"></div>
-                <div class="center-line-h"></div>
-                <div id="objectives-layer" class="absolute inset-0"></div>
-                <div id="terrain-layer" class="absolute inset-0"></div>
-                <div id="operatives-layer" class="absolute inset-0"></div>
-                <svg id="ruler-svg" viewBox="0 0 30 22" class="absolute inset-0 w-full h-full pointer-events-none z-50"></svg>
-            </div>
-            <div class="mt-2.5 flex flex-wrap justify-center gap-4 text-[11px] text-slate-400">
-                <span>🖱️ <b>Trascina</b> scenici, basette o obiettivi</span>
-                <span>📏 <b>Righello:</b> clicca e trascina per misurare</span>
-                <span>⌨️ <b>Q / E</b> ruota ±15° | <b>R</b> +90° | <b>Canc</b> elimina</span>
-            </div>
-        </section>
-    </main>
-    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 border border-amber-500/60 text-slate-100 px-3.5 py-2 rounded shadow-xl text-xs font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-50">Messaggio</div>
-    <script>
-        const MM_PER_INCH = 25.4, BOARD_W = 30, BOARD_H = 22;
-        const TERRAIN_CATALOG = {
-            A: { id: 'A', name: 'Stronghold / Bastione', w: 4.2, h: 6.2, svg: '<svg viewBox="0 0 4.2 6.2" class="w-full h-full overflow-visible"><polygon points="0.4,0.4 2.4,0.4 3.8,1.8 3.8,4.4 2.4,5.8 0.4,5.8" fill="#52525b" stroke="#27272a" stroke-width="0.08"/><polygon points="0.4,0.4 2.3,0.4 3.1,1.2 3.1,2.0 0.4,2.0" fill="#3f3f46" stroke="#18181b" stroke-width="0.06"/><path d="M 0.2,1.2 L 0.2,0.2 L 2.5,0.2 L 4.0,1.7 L 4.0,4.5 L 2.5,6.0 L 0.2,6.0 L 0.2,5.0" fill="none" stroke="#09090b" stroke-width="0.55"/><rect x="3.7" y="1.4" width="0.5" height="0.8" fill="#09090b"/><rect x="3.7" y="4.0" width="0.5" height="0.8" fill="#09090b"/><rect x="2.1" y="0.0" width="0.7" height="0.4" fill="#09090b"/><rect x="2.1" y="5.8" width="0.7" height="0.4" fill="#09090b"/><line x1="0.35" y1="1.6" x2="0.35" y2="4.6" stroke="#f8fafc" stroke-width="0.22" stroke-dasharray="0.45 0.35"/></svg>' },
-            B: { id: 'B', name: 'Grande Rovina Angolare', w: 6.6, h: 8.6, svg: '<svg viewBox="0 0 6.6 8.6" class="w-full h-full overflow-visible"><polygon points="1.1,1.1 2.2,1.1 2.2,2.2 3.3,2.2 3.3,3.5 4.2,3.5 4.2,5.3 5.5,5.3 5.5,7.6 1.1,7.6" fill="#64748b" opacity="0.85"/><path d="M 1.1,0.4 L 1.1,8.3 M 0.3,1.1 L 3.1,1.1 M 0.3,7.6 L 6.5,7.6 M 5.5,6.5 L 5.5,8.3" stroke="#09090b" stroke-width="0.6" stroke-linecap="square"/><line x1="3.4" y1="7.6" x2="5.1" y2="7.6" stroke="#f8fafc" stroke-width="0.28" stroke-dasharray="0.35 0.25"/></svg>' },
-            C: { id: 'C', name: 'Muro ad L (Angolo)', w: 3.4, h: 5.4, svg: '<svg viewBox="0 0 3.4 5.4" class="w-full h-full overflow-visible"><path d="M 2.3,0.3 L 2.3,5.1 M 0.3,4.1 L 3.2,4.1" stroke="#09090b" stroke-width="0.58" stroke-linecap="square"/></svg>' },
-            D: { id: 'D', name: 'Muro a Croce / T', w: 2.8, h: 5.2, svg: '<svg viewBox="0 0 2.8 5.2" class="w-full h-full overflow-visible"><path d="M 1.4,0.3 L 1.4,4.9 M 0.3,1.3 L 2.5,1.3" stroke="#09090b" stroke-width="0.58" stroke-linecap="square"/></svg>' },
-            E: { id: 'E', name: 'Cumulo Macerie Grande', w: 4.0, h: 4.0, svg: '<svg viewBox="0 0 4.0 4.0" class="w-full h-full"><polygon points="0.5,0.2 3.4,0.3 3.8,1.8 3.7,3.7 0.9,3.6 0.2,2.4 0.7,1.4" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M 0.9,0.3 Q 1.6,1.2 0.5,1.8" fill="none" stroke="#1f2937" stroke-width="0.35"/></svg>' },
-            F: { id: 'F', name: 'Macerie Irregolari Sud', w: 3.6, h: 4.2, svg: '<svg viewBox="0 0 3.6 4.2" class="w-full h-full"><polygon points="1.8,0.2 3.1,0.5 3.4,2.8 2.6,4.0 1.4,3.8 0.2,2.6 1.2,1.1" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M 2.8,0.6 Q 2.1,1.4 2.9,2.1" fill="none" stroke="#1f2937" stroke-width="0.3"/></svg>' },
-            G: { id: 'G', name: 'Cratere / Macerie Ovest', w: 3.0, h: 3.6, svg: '<svg viewBox="0 0 3.0 3.6" class="w-full h-full"><polygon points="1.4,0.2 2.6,0.7 2.8,2.5 1.8,3.4 0.5,2.7 0.2,1.2" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><rect x="2.0" y="1.0" width="0.35" height="1.5" fill="#1f2937"/></svg>' },
-            H: { id: 'H', name: 'Cumulo Macerie Nord', w: 3.6, h: 4.2, svg: '<svg viewBox="0 0 3.6 4.2" class="w-full h-full"><polygon points="1.5,0.2 2.9,0.8 3.4,2.7 2.2,3.9 0.7,3.4 0.2,1.9" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><rect x="2.3" y="0.3" width="0.4" height="1.1" fill="#1f2937"/></svg>' },
-            I: { id: 'I', name: 'Barricata Detriti Est', w: 1.3, h: 3.4, svg: '<svg viewBox="0 0 1.3 3.4" class="w-full h-full"><polygon points="0.4,0.1 1.0,0.4 1.2,2.9 0.7,3.3 0.2,2.7 0.1,0.8" fill="#6b7280" stroke="#374151" stroke-width="0.08"/></svg>' },
-            J: { id: 'J', name: 'Barricata Centrale', w: 1.8, h: 3.8, svg: '<svg viewBox="0 0 1.8 3.8" class="w-full h-full"><polygon points="1.1,0.1 1.6,0.9 1.6,3.2 0.7,3.7 0.2,2.8 0.4,0.8" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M 1.0,0.4 L 1.0,2.9" stroke="#1f2937" stroke-width="0.38" stroke-linecap="round"/></svg>' },
-            K: { id: 'K', name: 'Conduttura Nord', w: 1.1, h: 3.8, svg: '<svg viewBox="0 0 1.1 3.8" class="w-full h-full"><rect x="0.42" y="0.1" width="0.26" height="3.6" fill="#64748b"/><rect x="0.15" y="0.6" width="0.8" height="1.7" rx="0.1" fill="#64748b" stroke="#334155" stroke-width="0.06"/><rect x="0.25" y="2.8" width="0.6" height="0.5" fill="#64748b"/></svg>' },
-            L: { id: 'L', name: 'Conduttura Sud', w: 1.1, h: 3.2, svg: '<svg viewBox="0 0 1.1 3.2" class="w-full h-full"><rect x="0.42" y="0.1" width="0.26" height="3.0" fill="#64748b"/><rect x="0.2" y="1.4" width="0.7" height="0.6" fill="#64748b"/><rect x="0.55" y="0.2" width="0.3" height="1.2" fill="#334155"/></svg>' },
-            M: { id: 'M', name: 'Piccolo Detrito', w: 0.9, h: 2.3, svg: '<svg viewBox="0 0 0.9 2.3" class="w-full h-full"><polygon points="0.4,0.1 0.8,0.6 0.7,2.1 0.2,1.8 0.1,0.5" fill="#6b7280" stroke="#374151" stroke-width="0.07"/></svg>' },
-            BARRICADE: { id: 'BAR', name: 'Barricata 2" × 3mm', w: 2.0, h: 3 / MM_PER_INCH, hideBadge: true, svg: '<svg viewBox="0 0 2.0 0.12" class="w-full h-full overflow-visible"><rect x="0" y="0" width="2.0" height="0.12" rx="0.03" fill="#f59e0b" stroke="#78350f" stroke-width="0.03"/></svg>' }
-        };
-        const BASE_SIZES_MM = [25, 28.5, 32, 40, 50];
-        const PRESET_LAYOUTS = {
-            empty: { deploy: 'lateral', terrain: [], objectives: [] },
-            armageddon_1: { deploy: 'lateral', terrain: [{ type: 'D', x: 2.8, y: 1.8, angle: 0 }, { type: 'B', x: 3.3, y: 11.2, angle: 0 }, { type: 'A', x: 9.0, y: 3.0, angle: 0 }, { type: 'G', x: 9.0, y: 11.8, angle: 0 }, { type: 'M', x: 11.2, y: 0.1, angle: 0 }, { type: 'M', x: 14.9, y: 0.2, angle: 0 }, { type: 'J', x: 13.2, y: 9.2, angle: 0 }, { type: 'F', x: 12.8, y: 17.6, angle: 0 }, { type: 'K', x: 16.9, y: 5.1, angle: 0 }, { type: 'A', x: 15.9, y: 10.8, angle: 180 }, { type: 'H', x: 18.0, y: 0.2, angle: 0 }, { type: 'L', x: 20.0, y: 18.7, angle: 0 }, { type: 'E', x: 22.5, y: 8.9, angle: 0 }, { type: 'C', x: 23.6, y: 1.8, angle: 0 }, { type: 'I', x: 24.9, y: 16.6, angle: 0 }], objectives: [{ x: 11.2, y: 2.7 }, { x: 18.8, y: 10.1 }, { x: 15.0, y: 17.0 }] },
-            armageddon_2: { deploy: 'horizontal', terrain: [{ type: 'A', x: 1.9, y: 3.0, angle: 90 }, { type: 'G', x: 8.9, y: 7.0, angle: 0 }, { type: 'D', x: 13.9, y: 1.8, angle: 90 }, { type: 'L', x: 17.1, y: 5.1, angle: 90 }, { type: 'J', x: 21.4, y: 1.9, angle: 90 }, { type: 'E', x: 25.2, y: 7.1, angle: 0 }, { type: 'C', x: 2.0, y: 11.6, angle: 270 }, { type: 'M', x: 1.9, y: 14.8, angle: 90 }, { type: 'M', x: 9.8, y: 12.1, angle: 90 }, { type: 'A', x: 5.9, y: 15.0, angle: 270 }, { type: 'B', x: 14.8, y: 8.8, angle: 90 }, { type: 'I', x: 19.0, y: 13.1, angle: 90 }, { type: 'K', x: 15.2, y: 17.0, angle: 90 }, { type: 'F', x: 22.1, y: 15.6, angle: 0 }, { type: 'H', x: 25.7, y: 11.8, angle: 0 }], objectives: [{ x: 6.9, y: 13.2 }, { x: 13.2, y: 11.0 }, { x: 25.1, y: 8.8 }] },
-            armageddon_3: { deploy: 'horizontal', terrain: [{ type: 'I', x: 2.0, y: 2.1, angle: 90 }, { type: 'M', x: 0.2, y: 6.8, angle: 90 }, { type: 'B', x: 4.3, y: 5.6, angle: 35 }, { type: 'E', x: 10.2, y: 1.9, angle: 0 }, { type: 'L', x: 17.0, y: 2.1, angle: 90 }, { type: 'A', x: 22.2, y: 3.0, angle: 90 }, { type: 'M', x: 10.1, y: 9.9, angle: 90 }, { type: 'F', x: 14.6, y: 7.2, angle: 0 }, { type: 'K', x: 11.3, y: 12.1, angle: 90 }, { type: 'G', x: 2.0, y: 16.1, angle: 0 }, { type: 'J', x: 8.0, y: 17.2, angle: 90 }, { type: 'H', x: 17.1, y: 12.5, angle: 0 }, { type: 'D', x: 14.2, y: 16.2, angle: 270 }, { type: 'C', x: 23.1, y: 9.8, angle: 270 }, { type: 'A', x: 22.2, y: 15.0, angle: 270 }], objectives: [{ x: 9.2, y: 13.8 }, { x: 15.0, y: 8.2 }, { x: 21.9, y: 11.0 }] },
-            armageddon_4: { deploy: 'lateral', terrain: [{ type: 'D', x: 2.8, y: 1.8, angle: 0 }, { type: 'H', x: 6.9, y: 6.6, angle: 0 }, { type: 'E', x: 11.3, y: 1.8, angle: 0 }, { type: 'L', x: 16.9, y: 0.1, angle: 0 }, { type: 'B', x: 18.6, y: 2.2, angle: 90 }, { type: 'C', x: 2.1, y: 10.2, angle: 180 }, { type: 'K', x: 3.9, y: 18.0, angle: 0 }, { type: 'A', x: 7.0, y: 14.5, angle: 145 }, { type: 'F', x: 11.9, y: 7.6, angle: 0 }, { type: 'M', x: 14.5, y: 12.4, angle: 0 }, { type: 'I', x: 14.5, y: 18.4, angle: 0 }, { type: 'A', x: 17.0, y: 10.8, angle: 180 }, { type: 'J', x: 21.4, y: 18.1, angle: 0 }, { type: 'G', x: 23.2, y: 14.6, angle: 0 }, { type: 'M', x: 25.1, y: 10.9, angle: 0 }], objectives: [{ x: 10.1, y: 4.2 }, { x: 19.9, y: 5.8 }, { x: 15.0, y: 17.0 }] },
-            armageddon_5: { deploy: 'horizontal', terrain: [{ type: 'L', x: 0.1, y: 2.1, angle: 90 }, { type: 'E', x: 7.0, y: 2.9, angle: 0 }, { type: 'H', x: 14.1, y: 2.2, angle: 0 }, { type: 'A', x: 21.2, y: 1.8, angle: 90 }, { type: 'F', x: 2.0, y: 6.6, angle: 0 }, { type: 'D', x: 6.2, y: 8.6, angle: 180 }, { type: 'M', x: 1.9, y: 11.8, angle: 90 }, { type: 'G', x: 3.9, y: 16.1, angle: 0 }, { type: 'B', x: 12.2, y: 6.8, angle: 0 }, { type: 'J', x: 11.3, y: 17.1, angle: 90 }, { type: 'C', x: 19.0, y: 9.5, angle: 270 }, { type: 'K', x: 26.5, y: 6.8, angle: 90 }, { type: 'A', x: 19.0, y: 15.8, angle: 270 }, { type: 'I', x: 26.5, y: 12.1, angle: 90 }, { type: 'M', x: 27.5, y: 17.8, angle: 90 }], objectives: [{ x: 15.0, y: 8.2 }, { x: 9.2, y: 13.8 }, { x: 24.8, y: 11.0 }] },
-            armageddon_6: { deploy: 'lateral', terrain: [{ type: 'L', x: 3.8, y: 0.0, angle: 0 }, { type: 'G', x: 3.9, y: 5.5, angle: 0 }, { type: 'J', x: 9.2, y: 0.1, angle: 0 }, { type: 'M', x: 9.8, y: 5.5, angle: 0 }, { type: 'B', x: 11.2, y: 5.6, angle: 35 }, { type: 'F', x: 17.0, y: 0.2, angle: 0 }, { type: 'E', x: 22.2, y: 2.8, angle: 0 }, { type: 'H', x: 17.6, y: 6.8, angle: 0 }, { type: 'A', x: 3.9, y: 12.0, angle: 0 }, { type: 'C', x: 9.9, y: 16.2, angle: 180 }, { type: 'M', x: 14.5, y: 16.3, angle: 0 }, { type: 'D', x: 15.8, y: 16.2, angle: 270 }, { type: 'I', x: 17.9, y: 12.2, angle: 0 }, { type: 'A', x: 21.9, y: 10.9, angle: 180 }, { type: 'K', x: 24.9, y: 18.1, angle: 0 }], objectives: [{ x: 15.0, y: 4.8 }, { x: 10.2, y: 17.2 }, { x: 19.8, y: 17.2 }] }
-        };
-
-        let items = [], selectedUid = null, snapStep = 0.25, zonesVisible = true, deployOrientation = 'lateral', showObjRange = true, rulerMode = false, activeTeam = 'blue', nextUid = 1;
-        const boardEl = document.getElementById('board'), zonesLayer = document.getElementById('zones-layer'), terrainLayer = document.getElementById('terrain-layer'), operativesLayer = document.getElementById('operatives-layer'), objectivesLayer = document.getElementById('objectives-layer'), rulerSvg = document.getElementById('ruler-svg'), toolbarEl = document.getElementById('selection-toolbar'), selectedLabelEl = document.getElementById('selected-label'), inputAngleEl = document.getElementById('input-angle');
-
-        function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('opacity-0'); clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.add('opacity-0'), 2000); }
-        function renderZones() {
-            if (!zonesVisible) { zonesLayer.innerHTML = ''; return; }
-            zonesLayer.innerHTML = deployOrientation === 'horizontal'
-                ? '<div class="absolute inset-x-0 top-0 h-1/2 bg-sky-500/[0.05]"></div><div class="absolute inset-x-0 bottom-0 h-1/2 bg-amber-500/[0.05]"></div><div style="height:calc(3/22*100%)" class="absolute inset-x-0 top-0 bg-sky-400/15 border-b border-dashed border-sky-400/50"></div><div style="height:calc(3/22*100%)" class="absolute inset-x-0 bottom-0 bg-orange-400/15 border-t border-dashed border-orange-400/50"></div>'
-                : '<div class="absolute inset-y-0 left-0 w-1/2 bg-sky-500/[0.05]"></div><div class="absolute inset-y-0 right-0 w-1/2 bg-amber-500/[0.05]"></div><div style="width:calc(3/30*100%)" class="absolute inset-y-0 left-0 bg-sky-400/15 border-r border-dashed border-sky-400/50"></div><div style="width:calc(3/30*100%)" class="absolute inset-y-0 right-0 bg-orange-400/15 border-l border-dashed border-orange-400/50"></div>';
-        }
-
-        document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('border-amber-500', 'text-amber-400', 'bg-slate-800/50'); b.classList.add('border-transparent', 'text-slate-400'); });
-            btn.classList.add('border-amber-500', 'text-amber-400', 'bg-slate-800/50'); btn.classList.remove('border-transparent', 'text-slate-400');
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-            document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
-        }));
-
-        function renderTerrainPalette() {
-            const c = document.getElementById('tab-terrain'); c.innerHTML = '';
-            Object.values(TERRAIN_CATALOG).forEach(t => {
-                if (t.id === 'BAR') return;
-                const card = document.createElement('button');
-                card.className = 'flex flex-col items-center p-2 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/60 transition group';
-                card.innerHTML = '<div class="w-full flex items-center justify-between mb-1"><span class="px-1 py-0.5 text-[10px] font-bold bg-slate-900 text-amber-400 border border-slate-600 rounded">' + t.id + '</span><span class="text-[9px] text-slate-400 font-mono">' + t.w + '"×' + t.h + '"</span></div><div class="w-12 h-12 flex items-center justify-center my-0.5"><div style="width:' + Math.min(44, t.w * 6.2) + 'px;height:' + Math.min(44, t.h * 6.2) + 'px">' + t.svg + '</div></div><span class="text-[10px] font-medium text-slate-200 text-center line-clamp-1 w-full">' + t.name + '</span>';
-                card.addEventListener('click', () => { addTerrain(t.id, 15 - t.w / 2, 11 - t.h / 2, 0); showToast('Aggiunto ' + t.id); });
-                c.appendChild(card);
-            });
-        }
-
-        function renderBasesPalette() {
-            const c = document.getElementById('bases-palette'); c.innerHTML = '';
-            BASE_SIZES_MM.forEach(mm => {
-                const btn = document.createElement('button');
-                btn.className = 'p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-sky-400 flex items-center gap-2 transition text-left';
-                const sz = Math.max(14, mm * 0.55), col = activeTeam === 'blue' ? 'bg-sky-500' : 'bg-orange-500';
-                btn.innerHTML = '<div class="w-8 h-8 flex items-center justify-center shrink-0"><div class="rounded-full border border-slate-950 shadow ' + col + '" style="width:' + sz + 'px;height:' + sz + 'px"></div></div><div><div class="text-xs font-bold text-slate-100">' + mm + ' mm</div><div class="text-[10px] text-slate-400 font-mono">' + (mm / MM_PER_INCH).toFixed(2) + '"</div></div>';
-                btn.addEventListener('click', () => { addBase(mm, activeTeam, activeTeam === 'blue' ? 1.5 : 28.5, 11); showToast('Aggiunta basetta ' + mm + 'mm'); });
-                c.appendChild(btn);
-            });
-        }
-
-        document.getElementById('team-blue').addEventListener('click', (e) => { activeTeam = 'blue'; e.target.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-sky-600 text-white'; document.getElementById('team-orange').className = 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-400 hover:text-white'; renderBasesPalette(); });
-        document.getElementById('team-orange').addEventListener('click', (e) => { activeTeam = 'orange'; e.target.className = 'px-2 py-0.5 text-[10px] font-bold rounded bg-orange-600 text-white'; document.getElementById('team-blue').className = 'px-2 py-0.5 text-[10px] font-bold rounded text-slate-400 hover:text-white'; renderBasesPalette(); });
-
-        function addTerrain(type, x, y, angle = 0) { const uid = 'el_' + (nextUid++); items.push({ uid, kind: 'terrain', type, x, y, angle }); renderAll(); selectItem(uid); }
-        function addBase(mm, team, cx, cy) { const uid = 'el_' + (nextUid++), d = mm / MM_PER_INCH; items.push({ uid, kind: 'base', mm, team, x: cx - d / 2, y: cy - d / 2, angle: 0 }); renderAll(); selectItem(uid); }
-        function addObjective(cx, cy) { const uid = 'el_' + (nextUid++); items.push({ uid, kind: 'objective', x: cx, y: cy, angle: 0 }); renderAll(); selectItem(uid); }
-
-        document.getElementById('btn-add-barricade').addEventListener('click', () => { addTerrain('BARRICADE', 14, 11, 0); showToast('Aggiunta Barricata'); });
-        document.getElementById('btn-add-objective').addEventListener('click', () => { addObjective(15, 11); showToast('Aggiunto Obiettivo'); });
-
-        function renderAll() {
-            terrainLayer.innerHTML = ''; operativesLayer.innerHTML = ''; objectivesLayer.innerHTML = '';
-            items.forEach(item => {
-                if (item.kind === 'terrain') {
-                    const def = TERRAIN_CATALOG[item.type], el = document.createElement('div');
-                    el.className = 'board-item' + (item.uid === selectedUid ? ' selected' : ''); el.dataset.uid = item.uid;
-                    el.style.left = ((item.x / BOARD_W) * 100) + '%'; el.style.top = ((item.y / BOARD_H) * 100) + '%';
-                    el.style.width = ((def.w / BOARD_W) * 100) + '%'; el.style.height = ((def.h / BOARD_H) * 100) + '%';
-                    el.style.transform = 'rotate(' + item.angle + 'deg)'; el.style.zIndex = item.type === 'BARRICADE' ? '30' : '15';
-                    const badge = def.hideBadge ? '' : '<div class="terrain-badge" style="transform:translate(-50%,-50%) rotate(' + (-item.angle) + 'deg)">' + def.id + '</div>';
-                    el.innerHTML = '<div class="selection-ring"></div>' + def.svg + badge;
-                    attachDragHandlers(el, item); terrainLayer.appendChild(el);
-                } else if (item.kind === 'base') {
-                    const d = item.mm / MM_PER_INCH, el = document.createElement('div');
-                    el.className = 'board-item operative-base ' + (item.uid === selectedUid ? 'selected ' : '') + (item.team === 'blue' ? 'bg-sky-500 text-slate-950' : 'bg-orange-500 text-slate-950');
-                    el.dataset.uid = item.uid; el.style.left = ((item.x / BOARD_W) * 100) + '%'; el.style.top = ((item.y / BOARD_H) * 100) + '%';
-                    el.style.width = ((d / BOARD_W) * 100) + '%'; el.style.height = ((d / BOARD_H) * 100) + '%'; el.style.transform = 'rotate(' + item.angle + 'deg)';
-                    el.innerHTML = '<div class="selection-ring"></div><div class="w-1 h-1.5 bg-slate-950 absolute -top-0.5 rounded-full"></div><span class="text-[7px] font-bold leading-none pointer-events-none" style="transform:rotate(' + (-item.angle) + 'deg)">' + item.mm + '</span>';
-                    attachDragHandlers(el, item); operativesLayer.appendChild(el);
-                } else if (item.kind === 'objective') {
-                    const mDiam = 40 / MM_PER_INCH, cDiam = mDiam + 2.0, el = document.createElement('div');
-                    el.className = 'board-item flex items-center justify-center' + (item.uid === selectedUid ? ' selected' : ''); el.dataset.uid = item.uid;
-                    el.style.left = (((item.x - mDiam / 2) / BOARD_W) * 100) + '%'; el.style.top = (((item.y - mDiam / 2) / BOARD_H) * 100) + '%';
-                    el.style.width = ((mDiam / BOARD_W) * 100) + '%'; el.style.height = ((mDiam / BOARD_H) * 100) + '%'; el.style.zIndex = '10';
-                    const pct = (cDiam / mDiam) * 100;
-                    const ring = showObjRange ? '<div style="width:' + pct + '%;height:' + pct + '%" class="absolute rounded-full border border-dashed border-orange-400/80 bg-orange-500/[0.10] pointer-events-none flex items-start justify-center"><span class="text-[7.5px] font-mono text-orange-300/90 bg-slate-950/75 px-1 rounded -mt-2">1"</span></div>' : '';
-                    el.innerHTML = ring + '<div class="selecti
+<body>
+<header>
+  <div class="brand"><div class="logo">KT</div><div><h1>Kill Team Tactical Map Builder</h1><div class="sub">Tavolo 30" × 22" • Scala 1:1 (1" = 25.4mm)</div></div></div>
+  <div class="controls">
+    <div class="preset-box"><span>Layout:</span>
+      <select id="sel-preset">
+        <option value="empty">Mappa Vuota (30"×22")</option>
+        <option value="arm1" selected>Armageddon #1 (Laterale)</option>
+        <option value="arm2">Armageddon #2 (Lungo)</option>
+        <option value="arm3">Armageddon #3 (Lungo)</option>
+        <option value="arm4">Armageddon #4 (Laterale)</option>
+        <option value="arm5">Armageddon #5 (Lungo)</option>
+        <option value="arm6">Armageddon #6 (Laterale)</option>
+      </select>
+      <button id="btn-load" class="btn-primary">Carica</button>
+    </div>
+    <button id="btn-ruler" class="btn" style="color:#34d399">📏 Righello: OFF</button>
+    <button id="btn-obj" class="btn btn-orange">Controllo Obiettivi (1"): ON</button>
+    <button id="btn-zones" class="btn">Zone: ON</button>
+    <button id="btn-snap" class="btn btn-active">Snap: 0.25"</button>
+    <button id="btn-clear" class="btn btn-danger">Svuota</button>
+  </div>
+</header>
+<main>
+  <aside>
+    <div class="tabs">
+      <button class="tab-btn active" data-t="terrain">Scenici (A-M)</button>
+      <button class="tab-btn" data-t="tactical">Basette & Barricate</button>
+      <button class="tab-btn" data-t="objectives">Obiettivi</button>
+    </div>
+    <div id="tab-terrain" class="tab-content grid-2"></div>
+    <div id="tab-tactical" class="tab-content hidden">
+      <div class="section-title">Barricate</div>
+      <button id="btn-barricade" class="action-row">
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:10px;background:#f59e0b;border:1px solid #fef3c7"></div><div><div style="font-size:12px;font-weight:600">Barricata Standard</div><div style="font-size:10px;color:#94a3b8">2" × 3mm</div></div></div>
+        <span style="color:#fbbf24;font-weight:700">+ Aggiungi</span>
+      </button>
+      <div class="section-title"><span>Basette Operativi</span>
+        <div class="team-switch"><button id="t-blue" class="team-btn blue">Team A</button><button id="t-orange" class="team-btn">Team B</button></div>
+      </div>
+      <div id="bases-list" class="grid-2"></div>
+    </div>
+    <div id="tab-objectives" class="tab-content hidden">
+      <div class="section-title">Segnalini Obiettivo</div>
+      <button id="btn-add-obj" class="action-row">
+        <div style="display:flex;align-items:center;gap:10px"><div style="width:26px;height:26px;border-radius:50%;border:1px dashed #fb923c;display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;border-radius:50%;background:#ea580c"></div></div><div><div style="font-size:12px;font-weight:600">Nuovo Obiettivo</div><div style="font-size:10px;color:#94a3b8">40mm + 1" controllo</div></div></div>
+        <span style="color:#fb923c;font-weight:700">+ Aggiungi</span>
+      </button>
+      <div class="info-box"><b style="color:#fdba74">Regola Controllo:</b> Un operativo contende o controlla un segnalino obiettivo se la sua basetta si trova entro <b>1"</b> dal bordo del segnalino (40mm).</div>
+    </div>
+  </aside>
+  <section class="workspace">
+    <div class="top-bar">
+      <div id="inspector" class="inspector">
+        <span id="sel-name" class="sel-title">Nessuna selezione</span>
+        <button id="r-left" class="btn">↺ -15°</button>
+        <button id="r-90" class="btn">↻ +90°</button>
+        <button id="r-right" class="btn">↻ +15°</button>
+        <input id="in-angle" class="angle-in" type="number" step="5" value="0">
+        <button id="btn-dup" class="btn" style="color:#7dd3fc">Duplica</button>
+        <button id="btn-del" class="btn btn-danger">Elimina</button>
+      </div>
+      <div id="ruler-box" class="ruler-box hidden"><span>📏 <b id="r-in">0.00"</b> (<span id="r-mm">0</span> mm)</span><button id="r-reset" class="btn" style="padding:2px 6px;font-size:10px">Reset</button></div>
+    </div>
+    <div id="board" class="board">
+      <div id="l-zones" class="layer" style="pointer-events:none"></div>
+      <div class="grid"></div><div class="line-v"></div><div class="line-h"></div>
+      <div id="l-obj" class="layer"></div>
+      <div id="l-ter" class="layer"></div>
+      <div id="l-ops" class="layer"></div>
+      <svg id="l-ruler" viewBox="0 0 30 22" class="layer" style="pointer-events:none;z-index:80"></svg>
+    </div>
+    <div class="hints"><span>🖱️ <b>Trascina</b> gli elementi</span><span>📏 <b>Righello:</b> clicca e trascina per misurare</span><span>⌨️ <b>Q / E</b> ±15° | <b>R</b> +90° | <b>Canc</b> elimina</span></div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+const MM=25.4,BW=30,BH=22;
+const CAT={
+A:{id:'A',n:'Stronghold',w:4.2,h:6.2,s:'<svg viewBox="0 0 4.2 6.2" width="100%" height="100%"><polygon points="0.4,0.4 2.4,0.4 3.8,1.8 3.8,4.4 2.4,5.8 0.4,5.8" fill="#52525b" stroke="#27272a" stroke-width="0.08"/><polygon points="0.4,0.4 2.3,0.4 3.1,1.2 3.1,2.0 0.4,2.0" fill="#3f3f46"/><path d="M0.2,1.2 L0.2,0.2 L2.5,0.2 L4.0,1.7 L4.0,4.5 L2.5,6.0 L0.2,6.0 L0.2,5.0" fill="none" stroke="#09090b" stroke-width="0.55"/><rect x="3.7" y="1.4" width="0.5" height="0.8" fill="#09090b"/><rect x="3.7" y="4.0" width="0.5" height="0.8" fill="#09090b"/><line x1="0.35" y1="1.6" x2="0.35" y2="4.6" stroke="#f8fafc" stroke-width="0.22" stroke-dasharray="0.45 0.35"/></svg>'},
+B:{id:'B',n:'Rovina Grande',w:6.6,h:8.6,s:'<svg viewBox="0 0 6.6 8.6" width="100%" height="100%"><polygon points="1.1,1.1 2.2,1.1 2.2,2.2 3.3,2.2 3.3,3.5 4.2,3.5 4.2,5.3 5.5,5.3 5.5,7.6 1.1,7.6" fill="#64748b" opacity="0.85"/><path d="M1.1,0.4 L1.1,8.3 M0.3,1.1 L3.1,1.1 M0.3,7.6 L6.5,7.6 M5.5,6.5 L5.5,8.3" stroke="#09090b" stroke-width="0.6" stroke-linecap="square"/><line x1="3.4" y1="7.6" x2="5.1" y2="7.6" stroke="#f8fafc" stroke-width="0.28" stroke-dasharray="0.35 0.25"/></svg>'},
+C:{id:'C',n:'Muro ad L',w:3.4,h:5.4,s:'<svg viewBox="0 0 3.4 5.4" width="100%" height="100%"><path d="M2.3,0.3 L2.3,5.1 M0.3,4.1 L3.2,4.1" stroke="#09090b" stroke-width="0.58" stroke-linecap="square"/></svg>'},
+D:{id:'D',n:'Muro a T',w:2.8,h:5.2,s:'<svg viewBox="0 0 2.8 5.2" width="100%" height="100%"><path d="M1.4,0.3 L1.4,4.9 M0.3,1.3 L2.5,1.3" stroke="#09090b" stroke-width="0.58" stroke-linecap="square"/></svg>'},
+E:{id:'E',n:'Macerie Grandi',w:4.0,h:4.0,s:'<svg viewBox="0 0 4.0 4.0" width="100%" height="100%"><polygon points="0.5,0.2 3.4,0.3 3.8,1.8 3.7,3.7 0.9,3.6 0.2,2.4 0.7,1.4" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M0.9,0.3 Q1.6,1.2 0.5,1.8" fill="none" stroke="#1f2937" stroke-width="0.35"/></svg>'},
+F:{id:'F',n:'Macerie Sud',w:3.6,h:4.2,s:'<svg viewBox="0 0 3.6 4.2" width="100%" height="100%"><polygon points="1.8,0.2 3.1,0.5 3.4,2.8 2.6,4.0 1.4,3.8 0.2,2.6 1.2,1.1" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M2.8,0.6 Q2.1,1.4 2.9,2.1" fill="none" stroke="#1f2937" stroke-width="0.3"/></svg>'},
+G:{id:'G',n:'Cratere Ovest',w:3.0,h:3.6,s:'<svg viewBox="0 0 3.0 3.6" width="100%" height="100%"><polygon points="1.4,0.2 2.6,0.7 2.8,2.5 1.8,3.4 0.5,2.7 0.2,1.2" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><rect x="2.0" y="1.0" width="0.35" height="1.5" fill="#1f2937"/></svg>'},
+H:{id:'H',n:'Macerie Nord',w:3.6,h:4.2,s:'<svg viewBox="0 0 3.6 4.2" width="100%" height="100%"><polygon points="1.5,0.2 2.9,0.8 3.4,2.7 2.2,3.9 0.7,3.4 0.2,1.9" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><rect x="2.3" y="0.3" width="0.4" height="1.1" fill="#1f2937"/></svg>'},
+I:{id:'I',n:'Detriti Est',w:1.3,h:3.4,s:'<svg viewBox="0 0 1.3 3.4" width="100%" height="100%"><polygon points="0.4,0.1 1.0,0.4 1.2,2.9 0.7,3.3 0.2,2.7 0.1,0.8" fill="#6b7280" stroke="#374151" stroke-width="0.08"/></svg>'},
+J:{id:'J',n:'Barricata Centro',w:1.8,h:3.8,s:'<svg viewBox="0 0 1.8 3.8" width="100%" height="100%"><polygon points="1.1,0.1 1.6,0.9 1.6,3.2 0.7,3.7 0.2,2.8 0.4,0.8" fill="#6b7280" stroke="#374151" stroke-width="0.08"/><path d="M1.0,0.4 L1.0,2.9" stroke="#1f2937" stroke-width="0.38" stroke-linecap="round"/></svg>'},
+K:{id:'K',n:'Conduttura N',w:1.1,h:3.8,s:'<svg viewBox="0 0 1.1 3.8" width="100%" height="100%"><rect x="0.42" y="0.1" width="0.26" height="3.6" fill="#64748b"/><rect x="0.15" y="0.6" width="0.8" height="1.7" rx="0.1" fill="#64748b" stroke="#334155" stroke-width="0.06"/><rect x="0.25" y="2.8" width="0.6" height="0.5" fill="#64748b"/></svg>'},
+L:{id:'L',n:'Conduttura S',w:1.1,h:3.2,s:'<svg viewBox="0 0 1.1 3.2" width="100%" height="100%"><rect x="0.42" y="0.1" width="0.26" height="3.0" fill="#64748b"/><rect x="0.2" y="1.4" width="0.7" height="0.6" fill="#64748b"/><rect x="0.55" y="0.2" width="0.3" height="1.2" fill="#334155"/></svg>'},
+M:{id:'M',n:'Piccolo Detrito',w:0.9,h:2.3,s:'<svg viewBox="0 0 0.9 2.3" width="100%" height="100%"><polygon points="0.4,0.1 0.8,0.6 0.7,2.1 0.2,1.8 0.1,0.5" fill="#6b7280" stroke="#374151" stroke-width="0.07"/></svg>'},
+BAR:{id:'BAR',n:'Barricata 2"×3mm',w:2.0,h:3/MM,noBadge:1,s:'<svg viewBox="0 0 2.0 0.12" width="100%" height="100%"><rect x="0" y="0" width="2.0" height="0.12" rx="0.03" fill="#f59e0b" stroke="#78350f" stroke-width="0.03"/></svg>'}
+};
+const BASES=[25,28.5,32,40,50];
+const PRESETS={
+empty:{d:'lat',t:[],o:[]},
+arm1:{d:'lat',t:[{t:'D',x:2.8,y:1.8,a:0},{t:'B',x:3.3,y:11.2,a:0},{t:'A',x:9,y:3,a:0},{t:'G',x:9,y:11.8,a:0},{t:'M',x:11.2,y:.1,a:0},{t:'M',x:14.9,y:.2,a:0},{t:'J',x:13.2,y:9.2,a:0},{t:'F',x:12.8,y:17.6,a:0},{t:'K',x:16.9,y:5.1,a:0},{t:'A',x:15.9,y:10.8,a:180},{t:'H',x:18,y:.2,a:0},{t:'L',x:20,y:18.7,a:0},{t:'E',x:22.5,y:8.9,a:0},{t:'C',x:23.6,y:1.8,a:0},{t:'I',x:24.9,y:16.6,a:0}],o:[{x:11.2,y:2.7},{x:18.8,y:10.1},{x:15,y:17}]},
+arm2:{d:'hor',t:[{t:'A',x:1.9,y:3,a:90},{t:'G',x:8.9,y:7,a:0},{t:'D',x:13.9,y:1.8,a:90},{t:'L',x:17.1,y:5.1,a:90},{t:'J',x:21.4,y:1.9,a:90},{t:'E',x:25.2,y:7.1,a:0},{t:'C',x:2,y:11.6,a:270},{t:'M',x:1.9,y:14.8,a:90},{t:'M',x:9.8,y:12.1,a:90},{t:'A',x:5.9,y:15,a:270},{t:'B',x:14.8,y:8.8,a:90},{t:'I',x:19,y:13.1,a:90},{t:'K',x:15.2,y:17,a:90},{t:'F',x:22.1,y:15.6,a:0},{t:'H',x:25.7,y:11.8,a:0}],o:[{x:6.9,y:13.2},{x:13.2,y:11},{x:25.1,y:8.8}]},
+arm3:{d:'hor',t:[{t:'I',x:2,y:2.1,a:90},{t:'M',x:.2,y:6.8,a:90},{t:'B',x:4.3,y:5.6,a:35},{t:'E',x:10.2,y:1.9,a:0},{t:'L',x:17,y:2.1,a:90},{t:'A',x:22.2,y:3,a:90},{t:'M',x:10.1,y:9.9,a:90},{t:'F',x:14.6,y:7.2,a:0},{t:'K',x:11.3,y:12.1,a:90},{t:'G',x:2,y:16.1,a:0},{t:'J',x:8,y:17.2,a:90},{t:'H',x:17.1,y:12.5,a:0},{t:'D',x:14.2,y:16.2,a:270},{t:'C',x:23.1,y:9.8,a:270},{t:'A',x:22.2,y:15,a:270}],o:[{x:9.2,y:13.8},{x:15,y:8.2},{x:21.9,y:11}]},
+arm4:{d:'lat',t:[{t:'D',x:2.8,y:1.8,a:0},{t:'H',x:6.9,y:6.6,a:0},{t:'E',x:11.3,y:1.8,a:0},{t:'L',x:16.9,y:.1,a:0},{t:'B',x:18.6,y:2.2,a:90},{t:'C',x:2.1,y:10.2,a:180},{t:'K',x:3.9,y:18,a:0},{t:'A',x:7,y:14.5,a:145},{t:'F',x:11.9,y:7.6,a:0},{t:'M',x:14.5,y:12.4,a:0},{t:'I',x:14.5,y:18.4,a:0},{t:'A',x:17,y:10.8,a:180},{t:'J',x:21.4,y:18.1,a:0},{t:'G',x:23.2,y:14.6,a:0},{t:'M',x:25.1,y:10.9,a:0}],o:[{x:10.1,y:4.2},{x:19.9,y:5.8},{x:15,y:17}]},
+arm5:{d:'hor',t:[{t:'L',x:.1,y:2.1,a:90},{t:'E',x:7,y:2.9,a:0},{t:'H',x:14.1,y:2.2,a:0},{t:'A',x:21.2,y:1.8,a:90},{t:'F',x:2,y:6.6,a:0},{t:'D',x:6.2,y:8.6,a:180},{t:'M',x:1.9,y:11.8,a:90},{t:'G',x:3.9,y:16.1,a:0},{t:'B',x:12.2,y:6.8,a:0},{t:'J',x:11.3,y:17.1,a:90},{t:'C',x:19,y:9.5,a:270},{t:'K',x:26.5,y:6.8,a:90},{t:'A',x:19,y:15.8,a:270},{t:'I',x:26.5,y:12.1,a:90},{t:'M',x:27.5,y:17.8,a:90}],o:[{x:15,y:8.2},{x:9.2,y:13.8},{x:24.8,y:11}]},
+arm6:{d:'lat',t:[{t:'L',x:3.8,y:0,a:0},{t:'G',x:3.9,y:5.5,a:0},{t:'J',x:9.2,y:.1,a:0},{t:'M',x:9.8,y:5.5,a:0},{t:'B',x:11.2,y:5.6,a:35},{t:'F',x:17,y:.2,a:0},{t:'E',x:22.2,y:2.8,a:0},{t:'H',x:17.6,y:6.8,a:0},{t:'A',x:3.9,y:12,a:0},{t:'C',x:9.9,y:16.2,a:180},{t:'M',x:14.5,y:16.3,a:0},{t:'D',x:15.8,y:16.2,a:270},{t:'I',x:17.9,y:12.2,a:0},{t:'A',x:21.9,y:10.9,a:180},{t:'K',x:24.9,y:18.1,a:0}],o:[{x:15,y:4.8},{x:10.2,y:17.2},{x:19.8,y:17.2}]}
+};
+let items=[],sel=null,snap=.25,zonesOn=1,orient='lat',objRange=1,rulerOn=0,team='blue',uid=1;
+const $=id=>document.getElementById(id),board=$('board'),lZones=$('l-zones'),lTer=$('l-ter'),lOps=$('l-ops'),lObj=$('l-obj'),lRul=$('l-ruler'),insp=$('inspector'),selName=$('sel-name'),inAng=$('in-angle');
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity='1';clearTimeout(t._t);t._t=setTimeout(()=>t.style.opacity='0',2000);}
+function drawZones(){
+  if(!zonesOn){lZones.innerHTML='';return;}
+  lZones.innerHTML=orient==='hor'
+    ?'<div style="position:absolute;inset:0 0 50% 0;background:rgba(56,189,248,.05)"></div><div style="position:absolute;inset:50% 0 0 0;background:rgba(245,158,11,.05)"></div><div style="position:absolute;left:0;right:0;top:0;height:calc(3/22*100%);background:rgba(56,189,248,.16);border-bottom:1px dashed rgba(56,189,248,.6)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:calc(3/22*100%);background:rgba(251,146,60,.16);border-top:1px dashed rgba(251,146,60,.6)"></div>'
+    :'<div style="position:absolute;inset:0 50% 0 0;background:rgba(56,189,248,.05)"></div><div style="position:absolute;inset:0 0 0 50%;background:rgba(245,158,11,.05)"></div><div style="position:absolute;top:0;bottom:0;left:0;width:calc(3/30*100%);background:rgba(56,189,248,.16);border-right:1px dashed rgba(56,189,248,.6)"></div><div style="position:absolute;top:0;bottom:0;right:0;width:calc(3/30*100%);background:rgba(251,146,60,.16);border-left:1px dashed rgba(251,146,60,.6)"></div>';
+}
+document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.add('hidden'));$('tab-'+b.dataset.t).classList.remove('hidden');
+});
+function initPalettes(){
+  const tc=$('tab-terrain');tc.innerHTML='';
+  Object.values(CAT).forEach(t=>{if(t.id==='BAR')return;const b=document.createElement('button');b.className='card';
+    b.innerHTML='<div class="card-top"><span class="badge-id">'+t.id+'</span><span class="dim">'+t.w+'"×'+t.h+'"</span></div><div class="preview-box"><div style="width:'+Math.min(44,t.w*6.2)+'px;height:'+Math.min(44,t.h*6.2)+'px">'+t.s+'</div></div><div class="card-name">'+t.n+'</div>';
+    b.onclick=()=>{addTer(t.id,15-t.w/2,11-t.h/2,0);toast('Aggiunto '+t.id);};tc.appendChild(b);
+  });
+  drawBases();
+}
+function drawBases(){
+  const bc=$('bases-list');bc.innerHTML='';
+  BASES.forEach(m=>{const b=document.createElement('button');b.className='base-card';const sz=Math.max(14,m*.55),col=team==='blue'?'#0ea5e9':'#f97316';
+    b.innerHTML='<div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center"><div style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:'+col+';border:1.5px solid #09090b"></div></div><div><div style="font-size:12px;font-weight:700">'+m+' mm</div><div class="dim">'+(m/MM).toFixed(2)+'"</div></div>';
+    b.onclick=()=>{addBase(m,team,team==='blue'?1.5:28.5,11);toast('Basetta '+m+'mm');};bc.appendChild(b);
+  });
+}
+$('t-blue').onclick=()=>{team='blue';$('t-blue').className='team-btn blue';$('t-orange').className='team-btn';drawBases();};
+$('t-orange').onclick=()=>{team='orange';$('t-orange').className='team-btn orange';$('t-blue').className='team-btn';drawBases();};
+function addTer(type,x,y,a=0){const id='i'+(uid++);items.push({id,k:'t',type,x,y,a});render();select(id);}
+function addBase(m,tm,cx,cy){const id='i'+(uid++),d=m/MM;items.push({id,k:'b',m,tm,x:cx-d/2,y:cy-d/2,a:0});render();select(id);}
+function addObj(cx,cy){const id='i'+(uid++);items.push({id,k:'o',x:cx,y:cy,a:0});render();select(id);}
+$('btn-barricade').onclick=()=>{addTer('BAR',14,11,0);toast('Aggiunta Barricata');};
+$('btn-add-obj').onclick=()=>{addObj(15,11);toast('Aggiunto Obiettivo');};
+function render(){
+  lTer.innerHTML='';lOps.innerHTML='';lObj.innerHTML='';
+  items.forEach(it=>{
+    const el=document.createElement('div');el.dataset.id=it.id;
+    if(it.k==='t'){const d=CAT[it.type];el.className='item'+(it.id===sel?' selected':'');
+      el.style.cssText='left:'+(it.x/BW*100)+'%;top:'+(it.y/BH*100)+'%;width:'+(d.w/BW*100)+'%;height:'+(d.h/BH*100)+'%;transform:rotate('+it.a+'deg);z-index:'+(it.type==='BAR'?30:15);
+      el.innerHTML='<div class="ring"></div>'+d.s+(d.noBadge?'':'<div class="t-badge" style="transform:translate(-50%,-50%) rotate('+(-it.a)+'deg)">'+d.id+'</div>');
+      drag(el,it);lTer.appendChild(el);
+    }else if(it.k==='b'){const d=it.m/MM;el.className='item op-base'+(it.id===sel?' selected':'');
+      el.style.cssText='left:'+(it.x/BW*100)+'%;top:'+(it.y/BH*100)+'%;width:'+(d/BW*100)+'%;height:'+(d/BH*100)+'%;transform:rotate('+it.a+'deg);background:'+(it.tm==='blue'?'#0ea5e9':'#f97316');
+      el.innerHTML='<div class="ring"></div><div class="op-notch"></div><span style="pointer-events:none;transform:rotate('+(-it.a)+'deg)">'+it.m+'</span>';
+      drag(el,it);lOps.appendChild(el);
+    }else if(it.k==='o'){const md=40/MM,cd=md+2,pct=cd/md*100;el.className='item obj-wrap'+(it.id===sel?' selected':'');
+      el.style.cssText='left:'+((it.x-md/2)/BW*100)+'%;top:'+((it.y-md/2)/BH*100)+'%;width:'+(md/BW*100)+'%;height:'+(md/BH*100)+'%';
+      el.innerHTML=(objRange?'<div class="obj-ring" style="width:'+pct+'%;height:'+pct+'%"><span class="obj-tag">1"</span></div>':'')+'<div class="ring" style="border-radius:50%"></div><div class="obj-core">💀</div>';
+      drag(el,it);lObj.appendChild(el);
+    }
+  });
+  updInsp();
+}
+function select(id){sel=id;document.querySelectorAll('.item').forEach(e=>e.classList.toggle('selected',e.dataset.id===id));updInsp();}
+function updInsp(){
+  const it=items.find(x=>x.id===sel);
+  if(!it){insp.classList.remove('enabled');selName.textContent='Nessuna selezione';return;}
+  insp.classList.add('enabled');inAng.value=it.a;
+  selName.textContent=it.k==='t'?'['+it.type+'] '+CAT[it.type].n:(it.k==='b'?'Basetta '+it.m+'mm':'Obiettivo');
+}
+function drag(el,it){
+  let on=0,sx,sy,ix,iy;
+  el.onpointerdown=e=>{if(rulerOn)return;e.stopPropagation();select(it.id);on=1;sx=e.clientX;sy=e.clientY;ix=it.x;iy=it.y;el.setPointerCapture(e.pointerId);};
+  el.onpointermove=e=>{if(!on)return;const r=board.getBoundingClientRect();let nx=ix+(e.clientX-sx)/r.width*BW,ny=iy+(e.clientY-sy)/r.height*BH;
+    if(snap>0){nx=Math.round(nx/snap)*snap;ny=Math.round(ny/snap)*snap;}
+    it.x=Math.max(-2,Math.min(BW,nx));it.y=Math.max(-2,Math.min(BH,ny));const off=it.k==='o'?(40/MM)/2:0;
+    el.style.left=((it.x-off)/BW*100)+'%';el.style.top=((it.y-off)/BH*100)+'%';};
+  el.onpointerup=e=>{if(on){on=0;el.releasePointerCapture(e.pointerId);}};
+}
+let meas=0,rs=null,re=null;
+function coords(e){const r=board.getBoundingClientRect();return{x:Math.max(0,Math.min(BW,(e.clientX-r.left)/r.width*BW)),y:Math.max(0,Math.min(BH,(e.clientY-r.top)/r.height*BH))};}
+function drawRuler(){
+  lRul.innerHTML='';if(!rs||!re)return;const dx=re.x-rs.x,dy=re.y-rs.y,d=Math.hypot(dx,dy);
+  $('r-in').textContent=d.toFixed(2)+'"';$('r-mm').textContent=Math.round(d*MM);
+  let tk='';for(let i=1;i<=Math.floor(d);i++){const t=i/d;tk+='<circle cx="'+(rs.x+dx*t)+'" cy="'+(rs.y+dy*t)+'" r="0.12" fill="#34d399"/>';}
+  const mx=(rs.x+re.x)/2,my=(rs.y+re.y)/2;
+  lRul.innerHTML='<line x1="'+rs.x+'" y1="'+rs.y+'" x2="'+re.x+'" y2="'+re.y+'" stroke="#10b981" stroke-width="0.14" stroke-dasharray="0.3 0.15"/>'+tk+'<circle cx="'+rs.x+'" cy="'+rs.y+'" r="0.2" fill="#10b981"/><circle cx="'+re.x+'" cy="'+re.y+'" r="0.2" fill="#10b981"/><rect x="'+(mx-1.3)+'" y="'+(my-0.55)+'" width="2.6" height="0.7" rx="0.15" fill="#064e3b" stroke="#10b981" stroke-width="0.05"/><text x="'+mx+'" y="'+(my-0.08)+'" font-size="0.42" font-family="monospace" font-weight="bold" fill="#ecfdf5" text-anchor="middle">'+d.toFixed(2)+'"</text>';
+}
+board.onpointerdown=e=>{if(rulerOn){meas=1;rs=re=coords(e);drawRuler();board.setPointerCapture(e.pointerId);}else select(null);};
+board.onpointermove=e=>{if(rulerOn&&meas){re=coords(e);drawRuler();}};
+board.onpointerup=e=>{if(rulerOn&&meas){meas=0;board.releasePointerCapture(e.pointerId);}};
+$('btn-ruler').onclick=()=>{rulerOn=!rulerOn;board.classList.toggle('ruler-active',rulerOn);$('ruler-box').classList.toggle('hidden',!rulerOn);$('btn-ruler').textContent='📏 Righello: '+(rulerOn?'ON':'OFF');if(!rulerOn){lRul.innerHTML='';rs=re=null;}};
+$('r-reset').onclick=()=>{lRul.innerHTML='';rs=re=null;$('r-in').textContent='0.00"';$('r-mm').textContent='0';};
+$('btn-obj').onclick=()=>{objRange=!objRange;$('btn-obj').textContent='Controllo Obiettivi (1"): '+(objRange?'ON':'OFF');render();};
+function loadPreset(k){const p=PRESETS[k];if(!p)return;orient=p.d;drawZones();items=[];sel=null;p.t.forEach(x=>items.push({id:'i'+(uid++),k:'t',type:x.t,x:x.x,y:x.y,a:x.a}));p.o.forEach(x=>items.push({id:'i'+(uid++),k:'o',x:x.x,y:x.y,a:0}));render();}
+$('btn-load').onclick=()=>{loadPreset($('sel-preset').value);toast('Layout caricato');};
+$('btn-clear').onclick=()=>{items=[];sel=null;$('sel-preset').value='empty';render();toast('Tavolo svuotato');};
+function rot(d){const it=items.find(x=>x.id===sel);if(it){it.a=(it.a+d+360)%360;render();}}
+function del(){if(sel){items=items.filter(x=>x.id!==sel);sel=null;render();}}
+function dup(){const it=items.find(x=>x.id===sel);if(it){const c={...it,id:'i'+(uid++),x:Math.min(28,it.x+.75),y:Math.min(20,it.y+.75)};items.push(c);render();select(c.id);}}
+$('r-left').onclick=()=>rot(-15);$('r-right').onclick=()=>rot(15);$('r-90').onclick=()=>rot(90);$('btn-del').onclick=del;$('btn-dup').onclick=dup;
+inAng.onchange=e=>{const it=items.find(x=>x.id===sel);if(it){it.a=(parseFloat(e.target.value)||0)%360;render();}};
+$('btn-zones').onclick=()=>{zonesOn=!zonesOn;drawZones();$('btn-zones').textContent='Zone: '+(zonesOn?'ON':'OFF');};
+$('btn-snap').onclick=()=>{const s=[.25,.5,0];snap=s[(s.indexOf(snap)+1)%s.length];$('btn-snap').textContent=snap===0?'Snap: OFF':'Snap: '+snap+'"';};
+window.onkeydown=e=>{if(document.activeElement===inAng||!sel)return;if(e.key==='q'||e.key==='Q')rot(-15);if(e.key==='e'||e.key==='E')rot(15);if(e.key==='r'||e.key==='R')rot(90);if(e.key==='Delete'||e.key==='Backspace')del();};
+initPalettes();loadPreset('arm1');
+</script>
+</body>
+</html>
