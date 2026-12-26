@@ -68,12 +68,10 @@ select { background:#0f172a }
   </div>
 </div>
 <script>
-var EXT = '.png';
 var vp = document.getElementById('viewport');
 var svg = document.getElementById('board');
 var NS = svg.namespaceURI;
-var OBJ_R = (40 / 25.4) / 2;
-var CTRL_R = OBJ_R + 1.0;
+var XLINK = 'http://w3.org';
 
 var mapId = 1, showGrid = false, items = new Array();
 var vbX = 0, vbY = 0, vbW = 30, vbH = 22;
@@ -93,8 +91,8 @@ function fitBoard() {
   svg.style.height = h + 'px';
 }
 
-function getImgName(id) {
-  return 'Armageddon_0' + id + '~2' + EXT;
+function getImgUrl(id) {
+  return './Armageddon_0' + id + '%7E2.png';
 }
 
 function addEl(parent, tag, pairs, txt) {
@@ -121,8 +119,12 @@ function setVB() { svg.setAttribute('viewBox', vbX + ' ' + vbY + ' ' + vbW + ' '
 function render() {
   svg.innerHTML = '';
   addEl(svg, 'rect', 'x=0;y=0;width=30;height=22;fill=#26221e');
+  addEl(svg, 'text', 'x=15;y=11;fill=#94a3b8;font-size=0.9;text-anchor=middle', 'Caricamento: Armageddon_0' + mapId + '~2.png');
+
   var img = addEl(svg, 'image', 'x=0;y=0;width=30;height=22;preserveAspectRatio=none');
-  img.setAttribute('href', getImgName(mapId));
+  var url = getImgUrl(mapId);
+  img.setAttribute('href', url);
+  img.setAttributeNS(XLINK, 'xlink:href', url);
 
   if (showGrid) {
     for (var x = 1; x < 30; x++) addEl(svg, 'line', 'x1=' + x + ';y1=0;x2=' + x + ';y2=22;stroke=rgba(56,189,248,0.35);stroke-width=0.05');
